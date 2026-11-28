@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Sanic.Carp.Plugins.Formato;
@@ -80,6 +81,83 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Formato
         public static MapeoCelda B(string hoja, string celda, string campo, int filas)
         {
             return new MapeoCelda(hoja, celda, TipoMapeo.Bloque, campo, filas);
+        }
+
+        // ---- Formato TC v01 (diseno/09-arreglo-tarjetas.md 4.4) ----
+
+        public const string HojaTc = "ARP ESPECIAL";
+
+        /// <summary>Copia exacta de <c>spikes/plantilla/ARP-TC_v01_borrador.xlsx</c> (la del repo, con el correo del área como marcador).</summary>
+        public static byte[] TcV01 { get { return Leer("ARP-TC_v01.xlsx"); } }
+
+        /// <summary>Mapeo de la v01 TC de diseno/09 4.4: tarjetas en A15:E24, totales en la fila 25 y cuotas desde la fila 62.</summary>
+        public static List<MapeoCelda> MapaTcV01(int filasTarjetas = 10, int filaCuotas = 62, int filasCuotas = 48)
+        {
+            var h = HojaTc;
+            var m = new List<MapeoCelda>
+            {
+                S(h, "C4", "fechaFormalizacion"), S(h, "E4", "oficial"),
+                S(h, "C5", "clienteNombre"), S(h, "E5", "clienteCedula"),
+                S(h, "C6", "clienteCorreo"), S(h, "E6", "clienteCelular"),
+                S(h, "C8", "tipo"), S(h, "E8", "congelaCargos"),
+                S(h, "C9", "saldoInicial"), S(h, "E9", "cuota"),
+                S(h, "C10", "diaPago"), S(h, "E10", "plazo"),
+                S(h, "C11", "fechaInicio"), S(h, "E11", "fechaFin"),
+                S(h, "E12", "tipoCambio"), S(h, "E13", "cuentaDebitar"),
+                S(h, "C27", "comentarios"),
+                Tj(h, "A15", Campos.TarjetaOrden, filasTarjetas), Tj(h, "B15", Campos.TarjetaNumero, filasTarjetas),
+                Tj(h, "C15", Campos.TarjetaSaldoCordobas, filasTarjetas), Tj(h, "D15", Campos.TarjetaSaldoDolares, filasTarjetas),
+                Tj(h, "E15", Campos.TarjetaSaldoDolarizado, filasTarjetas),
+                new MapeoCelda(h, "C25", TipoMapeo.Total, Campos.TotalSaldoCordobas),
+                new MapeoCelda(h, "D25", TipoMapeo.Total, Campos.TotalSaldoDolares),
+                new MapeoCelda(h, "E25", TipoMapeo.Total, Campos.TotalSaldoDolarizado),
+                B(h, "A" + filaCuotas, Campos.CuotaNumero, filasCuotas), B(h, "B" + filaCuotas, Campos.CuotaFecha, filasCuotas),
+                B(h, "C" + filaCuotas, Campos.CuotaMonto, filasCuotas), B(h, "D" + filaCuotas, Campos.CuotaFechaPago, filasCuotas),
+                B(h, "E" + filaCuotas, Campos.CuotaMontoPagado, filasCuotas),
+                new MapeoCelda(h, "C" + (filaCuotas + filasCuotas), TipoMapeo.Total, Campos.TotalMontoCuotas),
+                new MapeoCelda(h, "E" + (filaCuotas + filasCuotas), TipoMapeo.Total, Campos.TotalMontoPagado),
+            };
+            return m;
+        }
+
+        public static MapeoCelda Tj(string hoja, string celda, string campo, int filas)
+        {
+            return new MapeoCelda(hoja, celda, TipoMapeo.BloqueTarjetas, campo, filas);
+        }
+
+        /// <summary>
+        /// <paramref name="cantidad"/> tarjetas ficticias (prefijo HUMO): la i-ésima con C$ 1000·i y US$ 100.5·i, y el dolarizado
+        /// redondeado a 2 decimales con el tipo de cambio 36.6243 (D-56), escrito como literal: el generador no lo recalcula.
+        /// </summary>
+        public static List<TarjetaDato> TarjetasHumo(int cantidad)
+        {
+            var t = new List<TarjetaDato>();
+            for (int i = 1; i <= cantidad; i++)
+            {
+                t.Add(new TarjetaDato(i, "HUMO-TC-000" + i.ToString(CultureInfo.InvariantCulture), 1000m * i, 100.5m * i, 127.80m * i));
+            }
+            return t;
+        }
+
+        public static DatosArreglo DatosTc(int plazo, int tarjetas)
+        {
+            return DatosTc(plazo, TarjetasHumo(tarjetas));
+        }
+
+        public static DatosArreglo DatosTc(int plazo, List<TarjetaDato> tarjetas)
+        {
+            var valores = ValoresEjemplo();
+            valores.Remove("numeroArreglo");
+            valores.Remove("montoAbonado");
+            valores["plazo"] = plazo;
+            valores["cuota"] = 64.03m;
+            valores["moneda"] = "Dólares";
+            valores["tipoCambio"] = 36.6243m;
+            valores["congelaCargos"] = "SI";
+            valores["diaPago"] = 5;
+            var cuotas = new List<CuotaDato>();
+            for (int i = 1; i <= plazo; i++) cuotas.Add(new CuotaDato(i, new DateTime(2026, 12, 5).AddMonths(i - 1), 64.03m));
+            return new DatosArreglo(valores, plazo, cuotas, tarjetas);
         }
 
         public static Dictionary<string, object> ValoresEjemplo()

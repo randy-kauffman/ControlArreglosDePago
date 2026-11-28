@@ -9,7 +9,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Formato
     /// <summary>
     /// <c>DatosDePrueba</c>: datos sintéticos de la generación de prueba al publicar una versión (DC-19; diseno/03 2.8, 4.3 punto 3;
     /// PA-VER-16). Plazo = capacidad, todas las claves con valores inventados y NUNCA datos reales (def. L411, 4.5).
-    /// Las claves esperadas son LITERALES de la tabla de diseno/03 1.1 (las 20 de valor simple, con <c>moneda</c>).
+    /// Las claves esperadas son LITERALES de la tabla de diseno/03 1.1 (las 20 de valor simple, con <c>moneda</c>) y de diseno/09 4.4 (las 3 de TC y 10 tarjetas).
     /// </summary>
     public class DatosDePruebaAceptacion
     {
@@ -17,12 +17,12 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Formato
         {
             "fechaFormalizacion", "oficial", "clienteNombre", "clienteCedula", "clienteCorreo", "clienteCelular", "numeroProducto", "tipo",
             "numeroArreglo", "saldoInicial", "montoAbonado", "saldoRemanente", "plazo", "cuota", "totalPagar", "fechaInicio", "fechaFin",
-            "cuentaDebitar", "comentarios", "moneda"
+            "cuentaDebitar", "comentarios", "moneda", "tipoCambio", "congelaCargos", "diaPago"
         };
 
         private static readonly string[] ClavesDeFecha = { "fechaFormalizacion", "fechaInicio", "fechaFin" };
-        private static readonly string[] ClavesEnteras = { "numeroArreglo", "plazo" };
-        private static readonly string[] ClavesDeMonto = { "saldoInicial", "montoAbonado", "saldoRemanente", "cuota", "totalPagar" };
+        private static readonly string[] ClavesEnteras = { "numeroArreglo", "plazo", "diaPago" };
+        private static readonly string[] ClavesDeMonto = { "saldoInicial", "montoAbonado", "saldoRemanente", "cuota", "totalPagar", "tipoCambio" };
 
         /// <summary>Textos que parecen un dato personal o de cuenta: llevan la marca PRUEBA (contrato de <c>DatosDePrueba</c>).</summary>
         private static readonly string[] ClavesDeIdentidad =
@@ -50,7 +50,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Formato
         }
 
         [Fact]
-        public void Crear_TraeExactamenteLasVeinteClavesSimplesDelDiseno_ConValorEnTodas()
+        public void Crear_TraeExactamenteLasVeintitresClavesSimplesDelDiseno_ConValorEnTodas()
         {
             var datos = DatosDePrueba.Crear(60);
 
@@ -176,6 +176,37 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Formato
         }
 
         // ---- Lo que importa: el generador real los acepta y no deja ninguna celda mapeada vacía ----
+
+        [Fact]
+        public void Crear_TraeDiezTarjetasDePruebaConOrdenConsecutivoYNumeroMarcadoPrueba()
+        {
+            // diseno/09 5.4: la plantilla TC publicada tiene 10 filas de tarjetas; la generación de prueba las llena todas.
+            var tarjetas = DatosDePrueba.Crear(48).Tarjetas;
+
+            Assert.Equal(Enumerable.Range(1, 10), tarjetas.Select(x => x.Orden));
+            Assert.All(tarjetas, x => Assert.Contains("PRUEBA", x.Numero));
+            Assert.All(tarjetas, x => Assert.True(x.SaldoCordobas > 0m && x.SaldoDolares > 0m && x.SaldoDolarizado > 0m));
+            Assert.Equal(10, tarjetas.Select(x => x.Numero).Distinct(StringComparer.Ordinal).Count());
+        }
+
+        [Fact]
+        public void Crear_ElGeneradorRealLosAceptaConLaPlantillaTcYLlenaLasDiezTarjetas()
+        {
+            var plantilla = Plantillas.TcV01;
+            var mapa = Plantillas.MapaTcV01();
+
+            var salida = Paquete.Abrir(GeneradorFormato.Generar(plantilla, Plantillas.Sha256(plantilla), mapa, DatosDePrueba.Crear(48)));
+
+            foreach (var m in mapa.Where(x => x.Tipo == TipoMapeo.Simple || x.Tipo == TipoMapeo.Total))
+            {
+                Assert.True(salida.Celda(m.Hoja, m.Celda).TieneContenido, "la celda " + m.Hoja + "!" + m.Celda + " (" + m.Campo + ") quedó vacía");
+            }
+            foreach (var col in new[] { "A", "B", "C", "D", "E" })
+            {
+                Assert.True(salida.Celda(Plantillas.HojaTc, col + "24").TieneContenido, "la décima tarjeta (" + col + ") quedó vacía");
+            }
+            Assert.True(salida.Celda(Plantillas.HojaTc, "A109").TieneContenido, "la cuota 48 quedó vacía");
+        }
 
         public static TheoryData<string, int> PlantillasYCapacidades()
         {

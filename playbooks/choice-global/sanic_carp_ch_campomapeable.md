@@ -253,6 +253,94 @@ Advertencias: el idioma base del entorno de desarrollo es 1033. Las etiquetas so
         "3082": "Moneda"
       },
       "descripcion": "Clave del generador: moneda. Tipo de mapeo que admite: Valor simple"
+    },
+    {
+      "valor": 159460028,
+      "etiqueta": {
+        "1033": "Tipo de cambio",
+        "3082": "Tipo de cambio"
+      },
+      "descripcion": "Clave del generador: tipoCambio. Tipo de mapeo que admite: Valor simple"
+    },
+    {
+      "valor": 159460029,
+      "etiqueta": {
+        "1033": "Congela cargos e intereses",
+        "3082": "Congela cargos e intereses"
+      },
+      "descripcion": "Clave del generador: congelaCargos. Tipo de mapeo que admite: Valor simple"
+    },
+    {
+      "valor": 159460030,
+      "etiqueta": {
+        "1033": "Dia de pago",
+        "3082": "Dia de pago"
+      },
+      "descripcion": "Clave del generador: diaPago. Tipo de mapeo que admite: Valor simple"
+    },
+    {
+      "valor": 159460031,
+      "etiqueta": {
+        "1033": "Tarjeta: orden",
+        "3082": "Tarjeta: orden"
+      },
+      "descripcion": "Clave del generador: tarjeta.orden. Tipo de mapeo que admite: Columna de bloque de tarjetas"
+    },
+    {
+      "valor": 159460032,
+      "etiqueta": {
+        "1033": "Tarjeta: numero",
+        "3082": "Tarjeta: numero"
+      },
+      "descripcion": "Clave del generador: tarjeta.numero. Tipo de mapeo que admite: Columna de bloque de tarjetas"
+    },
+    {
+      "valor": 159460033,
+      "etiqueta": {
+        "1033": "Tarjeta: saldo en cordobas",
+        "3082": "Tarjeta: saldo en cordobas"
+      },
+      "descripcion": "Clave del generador: tarjeta.saldoCordobas. Tipo de mapeo que admite: Columna de bloque de tarjetas"
+    },
+    {
+      "valor": 159460034,
+      "etiqueta": {
+        "1033": "Tarjeta: saldo en dolares",
+        "3082": "Tarjeta: saldo en dolares"
+      },
+      "descripcion": "Clave del generador: tarjeta.saldoDolares. Tipo de mapeo que admite: Columna de bloque de tarjetas"
+    },
+    {
+      "valor": 159460035,
+      "etiqueta": {
+        "1033": "Tarjeta: saldo dolarizado",
+        "3082": "Tarjeta: saldo dolarizado"
+      },
+      "descripcion": "Clave del generador: tarjeta.saldoDolarizado. Tipo de mapeo que admite: Columna de bloque de tarjetas"
+    },
+    {
+      "valor": 159460036,
+      "etiqueta": {
+        "1033": "Total: saldos en cordobas",
+        "3082": "Total: saldos en cordobas"
+      },
+      "descripcion": "Clave del generador: total.saldoCordobas. Tipo de mapeo que admite: Total calculado"
+    },
+    {
+      "valor": 159460037,
+      "etiqueta": {
+        "1033": "Total: saldos en dolares",
+        "3082": "Total: saldos en dolares"
+      },
+      "descripcion": "Clave del generador: total.saldoDolares. Tipo de mapeo que admite: Total calculado"
+    },
+    {
+      "valor": 159460038,
+      "etiqueta": {
+        "1033": "Total: saldos dolarizados",
+        "3082": "Total: saldos dolarizados"
+      },
+      "descripcion": "Clave del generador: total.saldoDolarizado. Tipo de mapeo que admite: Total calculado"
     }
   ]
 }
@@ -289,7 +377,7 @@ python3 herramientas/construir/choice_global.py playbooks/choice-global/sanic_ca
 |---|---|---|
 | 1 | `GET GlobalOptionSetDefinitions(Name='sanic_carp_ch_campomapeable')` | 200 · `IsGlobal = true` · `OptionSetType = Picklist` · `IsManaged = false` |
 | 2 | Display name en 1033 y en 3082, y descripción | los de la sección 2, ninguna etiqueta en otro idioma |
-| 3 | Opciones, en orden, con valor, etiqueta por idioma y descripción | `159460001 = Fecha de formalizacion`, `159460002 = Oficial de arreglo`, `159460003 = Nombre del cliente`, `159460004 = Cedula del cliente`, `159460005 = Correo del cliente`, `159460006 = Celular del cliente`, `159460007 = Numero de prestamo o tarjeta`, `159460008 = Tipo de arreglo`, `159460009 = Numero de arreglo`, `159460010 = Saldo inicial`, `159460011 = Monto abonado`, `159460012 = Saldo remanente`, `159460013 = Plazo en cuotas`, `159460014 = Cuota mensual`, `159460015 = Total a pagar`, `159460016 = Fecha de inicio`, `159460017 = Fecha de finalizacion`, `159460018 = Cuenta a debitar`, `159460019 = Comentarios`, `159460020 = Cuota: numero`, `159460021 = Cuota: fecha de vencimiento`, `159460022 = Cuota: monto`, `159460023 = Cuota: fecha de pago`, `159460024 = Cuota: monto pagado`, `159460025 = Total: montos de cuota`, `159460026 = Total: montos pagados`, `159460027 = Moneda`; ninguna más |
+| 3 | Opciones, en orden, con valor, etiqueta por idioma y descripción | `159460001 = Fecha de formalizacion`, `159460002 = Oficial de arreglo`, `159460003 = Nombre del cliente`, `159460004 = Cedula del cliente`, `159460005 = Correo del cliente`, `159460006 = Celular del cliente`, `159460007 = Numero de prestamo o tarjeta`, `159460008 = Tipo de arreglo`, `159460009 = Numero de arreglo`, `159460010 = Saldo inicial`, `159460011 = Monto abonado`, `159460012 = Saldo remanente`, `159460013 = Plazo en cuotas`, `159460014 = Cuota mensual`, `159460015 = Total a pagar`, `159460016 = Fecha de inicio`, `159460017 = Fecha de finalizacion`, `159460018 = Cuenta a debitar`, `159460019 = Comentarios`, `159460020 = Cuota: numero`, `159460021 = Cuota: fecha de vencimiento`, `159460022 = Cuota: monto`, `159460023 = Cuota: fecha de pago`, `159460024 = Cuota: monto pagado`, `159460025 = Total: montos de cuota`, `159460026 = Total: montos pagados`, `159460027 = Moneda`, `159460028 = Tipo de cambio`, `159460029 = Congela cargos e intereses`, `159460030 = Dia de pago`, `159460031 = Tarjeta: orden`, `159460032 = Tarjeta: numero`, `159460033 = Tarjeta: saldo en cordobas`, `159460034 = Tarjeta: saldo en dolares`, `159460035 = Tarjeta: saldo dolarizado`, `159460036 = Total: saldos en cordobas`, `159460037 = Total: saldos en dolares`, `159460038 = Total: saldos dolarizados`; ninguna más |
 | 4 | Pertenece a la solución de la sección 1 | exactamente una fila en `solutioncomponents` |
 | 5 | Segunda ejecución de la herramienta sin `--solo-verificar` | estado `ya_existia`, código de salida 0, no cambia nada |
 | 6 | Muestra real: `python3 herramientas/construir/muestra_choice.py --guardar` (exporta la solución y compara todos los choices) | XML exportado en `playbooks/choice-global/muestras/sanic_carp_ch_campomapeable.solucion.xml`, con las mismas opciones y etiquetas |
@@ -300,7 +388,7 @@ Se hacen todas las comprobaciones de la sección 5. Si todas pasan: `ya_existia`
 
 ## 7. Reversa
 
-`DELETE GlobalOptionSetDefinitions(Name='sanic_carp_ch_campomapeable')`, posible solo mientras ninguna columna lo use. **Irreversible desde que tenga uso**: el nombre lógico `sanic_carp_ch_campomapeable`, y los valores `159460001` a `159460027` una vez que haya datos con ellos; nunca se renumeran ni se reutilizan (BP-PP-193). Una opción que deja de usarse se retira de las vistas, no se borra.
+`DELETE GlobalOptionSetDefinitions(Name='sanic_carp_ch_campomapeable')`, posible solo mientras ninguna columna lo use. **Irreversible desde que tenga uso**: el nombre lógico `sanic_carp_ch_campomapeable`, y los valores `159460001` a `159460038` una vez que haya datos con ellos; nunca se renumeran ni se reutilizan (BP-PP-193). Una opción que deja de usarse se retira de las vistas, no se borra.
 
 ## 8. Fuera de alcance
 

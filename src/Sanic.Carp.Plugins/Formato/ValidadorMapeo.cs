@@ -35,12 +35,27 @@ namespace Sanic.Carp.Plugins.Formato
             if (errores.Count > 0) throw new MapeoInvalidoException(errores);
         }
 
-        /// <summary>Valida y devuelve el bloque. Lanza <see cref="MapeoInvalidoException"/> si algo está mal.</summary>
+        /// <summary>Valida y devuelve el bloque de cuotas. Lanza <see cref="MapeoInvalidoException"/> si algo está mal.</summary>
         public static Bloque ValidarYObtenerBloque(IReadOnlyList<MapeoCelda> mapeo)
         {
             Validar(mapeo);
+            return Extraer(mapeo, TipoMapeo.Bloque);
+        }
+
+        /// <summary>
+        /// Valida y devuelve el bloque de tarjetas (diseno/09 6), o <c>null</c> si el mapeo no lo tiene (un préstamo). Lanza
+        /// <see cref="MapeoInvalidoException"/> si algo está mal.
+        /// </summary>
+        public static Bloque ValidarYObtenerBloqueDeTarjetas(IReadOnlyList<MapeoCelda> mapeo)
+        {
+            Validar(mapeo);
+            return mapeo.Any(x => x.Tipo == TipoMapeo.BloqueTarjetas) ? Extraer(mapeo, TipoMapeo.BloqueTarjetas) : null;
+        }
+
+        private static Bloque Extraer(IReadOnlyList<MapeoCelda> mapeo, TipoMapeo tipo)
+        {
             var bloque = new Bloque();
-            foreach (var m in mapeo.Where(x => x.Tipo == TipoMapeo.Bloque))
+            foreach (var m in mapeo.Where(x => x.Tipo == tipo))
             {
                 ReferenciaCelda r;
                 ReferenciaCelda.TryParse(m.Celda, out r);
@@ -51,6 +66,31 @@ namespace Sanic.Carp.Plugins.Formato
             }
             return bloque;
         }
+
+        /// <summary>Lo que distingue a los dos bloques: tipo, columnas, tope de filas, nombre en los mensajes y si es obligatorio.</summary>
+        // Inmutable: es estado estático (guardia PA5E_GRD_01).
+        private sealed class ClaseDeBloque
+        {
+            public TipoMapeo Tipo { get; }
+            public IReadOnlyList<string> Columnas { get; }
+            public int MaximoDeFilas { get; }
+            public string Nombre { get; }
+            public bool Obligatorio { get; }
+
+            public ClaseDeBloque(TipoMapeo tipo, IReadOnlyList<string> columnas, int maximoDeFilas, string nombre, bool obligatorio)
+            {
+                Tipo = tipo;
+                Columnas = columnas;
+                MaximoDeFilas = maximoDeFilas;
+                Nombre = nombre;
+                Obligatorio = obligatorio;
+            }
+        }
+
+        private static readonly ClaseDeBloque Cuotas = new ClaseDeBloque(TipoMapeo.Bloque, Campos.BloqueCompleto, Campos.CapacidadMaxima, "cuotas", true);
+
+        private static readonly ClaseDeBloque Tarjetas = new ClaseDeBloque(TipoMapeo.BloqueTarjetas, Campos.BloqueDeTarjetasCompleto, Campos.MaximoDeTarjetas,
+            "tarjetas", false);
 
         private static List<string> Recolectar(IReadOnlyList<MapeoCelda> mapeo)
         {
@@ -96,7 +136,8 @@ namespace Sanic.Carp.Plugins.Formato
                 }
             }
 
-            ValidarBloque(validas, errores);
+            ValidarBloque(validas, errores, Cuotas);
+            ValidarBloque(validas, errores, Tarjetas);
             return errores;
         }
 
@@ -111,7 +152,8 @@ namespace Sanic.Carp.Plugins.Formato
             switch (m.Tipo)
             {
                 case TipoMapeo.Simple:
-                    if (m.Campo.StartsWith("cuota.", StringComparison.Ordinal) || m.Campo.StartsWith("total.", StringComparison.Ordinal))
+                    if (m.Campo.StartsWith("cuota.", StringComparison.Ordinal) || m.Campo.StartsWith("tarjeta.", StringComparison.Ordinal)
+                        || m.Campo.StartsWith("total.", StringComparison.Ordinal))
                     {
                         errores.Add(donde + ": el campo '" + m.Campo + "' no corresponde al tipo valor simple (use tipo bloque o total).");
                         return false;
@@ -122,6 +164,14 @@ namespace Sanic.Carp.Plugins.Formato
                     {
                         errores.Add(donde + ": el campo '" + m.Campo + "' no es una columna válida del bloque de cuotas ("
                             + string.Join(", ", Campos.BloqueCompleto) + ").");
+                        return false;
+                    }
+                    break;
+                case TipoMapeo.BloqueTarjetas:
+                    if (!Campos.BloqueDeTarjetasCompleto.Contains(m.Campo))
+                    {
+                        errores.Add(donde + ": el campo '" + m.Campo + "' no es una columna válida del bloque de tarjetas ("
+                            + string.Join(", ", Campos.BloqueDeTarjetasCompleto) + ").");
                         return false;
                     }
                     break;
@@ -139,13 +189,15 @@ namespace Sanic.Carp.Plugins.Formato
             return true;
         }
 
-        private static void ValidarBloque(List<KeyValuePair<MapeoCelda, ReferenciaCelda>> validas, List<string> errores)
+        private static void ValidarBloque(List<KeyValuePair<MapeoCelda, ReferenciaCelda>> validas, List<string> errores, ClaseDeBloque clase)
         {
-            var delBloque = validas.Where(v => v.Key.Tipo == TipoMapeo.Bloque).ToList();
+            var delBloque = validas.Where(v => v.Key.Tipo == clase.Tipo).ToList();
+            var nombre = "bloque de " + clase.Nombre;
+            if (delBloque.Count == 0 && !clase.Obligatorio) return;   // un préstamo no tiene bloque de tarjetas
 
             if (delBloque.Select(v => v.Key.Hoja.ToUpperInvariant()).Distinct(StringComparer.Ordinal).Count() > 1)
             {
-                errores.Add("El bloque de cuotas debe estar en una sola hoja.");
+                errores.Add("El " + nombre + " debe estar en una sola hoja.");
                 return;
             }
 
@@ -154,27 +206,27 @@ namespace Sanic.Carp.Plugins.Formato
                 if (g.Count() > 1) errores.Add("La columna de bloque '" + g.Key + "' está mapeada más de una vez.");
             }
 
-            var faltantes = Campos.BloqueCompleto.Where(c => delBloque.All(v => v.Key.Campo != c)).ToList();
+            var faltantes = clase.Columnas.Where(c => delBloque.All(v => v.Key.Campo != c)).ToList();
             if (faltantes.Count > 0)
             {
-                errores.Add("Bloque de cuotas incompleto: faltan las columnas " + string.Join(", ", faltantes.Select(f => "'" + f + "'")) + ".");
+                errores.Add("Bloque de " + clase.Nombre + " incompleto: faltan las columnas " + string.Join(", ", faltantes.Select(f => "'" + f + "'")) + ".");
             }
             if (delBloque.Count == 0) return;
 
             if (delBloque.Select(v => v.Value.Fila).Distinct().Count() > 1)
             {
-                errores.Add("Las columnas del bloque de cuotas deben tener la misma fila inicial.");
+                errores.Add("Las columnas del " + nombre + " deben tener la misma fila inicial.");
             }
             if (delBloque.Select(v => v.Key.FilasMaximas).Distinct().Count() > 1)
             {
-                errores.Add("Las columnas del bloque de cuotas deben tener las mismas filas máximas.");
+                errores.Add("Las columnas del " + nombre + " deben tener las mismas filas máximas.");
             }
             foreach (var v in delBloque)
             {
-                if (v.Key.FilasMaximas < 1 || v.Key.FilasMaximas > Campos.CapacidadMaxima)
+                if (v.Key.FilasMaximas < 1 || v.Key.FilasMaximas > clase.MaximoDeFilas)
                 {
-                    errores.Add("Las filas máximas del bloque en la celda " + v.Value + " (" + v.Key.FilasMaximas.ToString(CultureInfo.InvariantCulture)
-                        + ") deben estar entre 1 y " + Campos.CapacidadMaxima.ToString(CultureInfo.InvariantCulture) + ".");
+                    errores.Add("Las filas máximas del " + nombre + " en la celda " + v.Value + " (" + v.Key.FilasMaximas.ToString(CultureInfo.InvariantCulture)
+                        + ") deben estar entre 1 y " + clase.MaximoDeFilas.ToString(CultureInfo.InvariantCulture) + ".");
                 }
                 else if ((long)v.Value.Fila + v.Key.FilasMaximas - 1 > ReferenciaCelda.MaxFila)
                 {
@@ -182,8 +234,8 @@ namespace Sanic.Carp.Plugins.Formato
                 }
             }
 
-            // Una celda de otro tipo dentro del rango de una columna del bloque.
-            foreach (var otra in validas.Where(v => v.Key.Tipo != TipoMapeo.Bloque))
+            // Una celda de otro tipo (incluidas las columnas del OTRO bloque) dentro del rango de una columna de este bloque.
+            foreach (var otra in validas.Where(v => v.Key.Tipo != clase.Tipo))
             {
                 foreach (var col in delBloque)
                 {
@@ -192,7 +244,7 @@ namespace Sanic.Carp.Plugins.Formato
                     long ultima = (long)col.Value.Fila + Math.Max(col.Key.FilasMaximas, 1) - 1;
                     if (otra.Value.Fila >= col.Value.Fila && otra.Value.Fila <= ultima)
                     {
-                        errores.Add("La celda " + otra.Value + " ('" + otra.Key.Campo + "') se pisa con el bloque de cuotas ('"
+                        errores.Add("La celda " + otra.Value + " ('" + otra.Key.Campo + "') se pisa con el " + nombre + " ('"
                             + col.Key.Campo + "', filas " + col.Value.Fila.ToString(CultureInfo.InvariantCulture) + " a "
                             + ultima.ToString(CultureInfo.InvariantCulture) + ").");
                     }

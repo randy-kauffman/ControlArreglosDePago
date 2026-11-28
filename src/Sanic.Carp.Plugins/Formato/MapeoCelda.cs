@@ -13,7 +13,9 @@ namespace Sanic.Carp.Plugins.Formato
         /// <summary>Total calculado por el generador y escrito como valor.</summary>
         Total = 1,
         /// <summary>Columna del bloque de cuotas. La celda es la de la primera cuota.</summary>
-        Bloque = 2
+        Bloque = 2,
+        /// <summary>Columna del bloque de tarjetas (formato TC, diseno/09 4.4). La celda es la de la primera tarjeta.</summary>
+        BloqueTarjetas = 3
     }
 
     /// <summary>
@@ -26,7 +28,7 @@ namespace Sanic.Carp.Plugins.Formato
         public string Celda { get; }
         public TipoMapeo Tipo { get; }
         public string Campo { get; }
-        /// <summary>Solo para Bloque: filas máximas (capacidad) del bloque a partir de la celda inicial.</summary>
+        /// <summary>Solo para Bloque y BloqueTarjetas: filas máximas (capacidad) del bloque a partir de la celda inicial.</summary>
         public int FilasMaximas { get; }
 
         public MapeoCelda(string hoja, string celda, TipoMapeo tipo, string campo, int filasMaximas = 0)

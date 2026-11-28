@@ -168,6 +168,16 @@ Los demás campos del formato TC usan las claves que ya existen: `fechaFormaliza
 - Las filas sobrantes de cada bloque se limpian, como ya pasa con las cuotas.
 - Sin cambios para Préstamo: la v07 genera lo mismo, byte a byte en las celdas mapeadas. Hay que tener una prueba de regresión sobre la v07.
 
+**Hecho en el lote 1b (2026-11-28).** Se aplicaron estas reglas técnicas, que este documento no fijaba:
+
+- **Filas del bloque de tarjetas.** La publicación exige exactamente 10 filas máximas, una por cada tarjeta que admite un arreglo (5.2). El generador acepta de 1 a 10, porque la vista previa genera con un mapeo que no pasó por la publicación, y rechaza con `DatosInvalidos` un arreglo que trae más tarjetas que filas. El invariante de paridad se mantiene: lo que acepta la publicación, el generador también lo acepta.
+- **Capacidad (`CARP-VER-008`).** Solo se compara con el bloque de cuotas, nunca con el de tarjetas.
+- **Cruce de bloques.** Una columna de un bloque que cae dentro del rango del otro bloque se rechaza, igual que una celda simple o un total que pisa un bloque.
+- **Redondeo (D-56).** `CalculosDeTarjeta.SaldoDolarizado` aleja el medio punto del cero, como `ROUND` de Excel; no usa redondeo bancario. `CalculosDeTarjeta.Plazo` calcula el techo con el resto, como `ReglasDeMontos`, y devuelve `long`: el tope de la capacidad lo aplica el plugin con `CARP-ARR-003`.
+- **Generación de prueba al publicar.** Siempre trae 10 tarjetas y las 3 claves de TC. Una plantilla de préstamo no las mapea y el generador las ignora.
+- **Choices.** Las 11 opciones nuevas de `campomapeable` (159460028 a 159460038) y la opción 159460004 de `tipomapeo` están en sus playbooks y en `Choices.g.cs`. Se crean en Dev en el lote 2.
+- **Pendiente para el lote 3.** Las reglas de 5.4 que dependen del producto de la versión, porque `Validar` todavía no lo recibe: el bloque de tarjetas solo en una versión de Tarjeta, y una versión de Tarjeta no mapea `numeroArreglo` ni `montoAbonado`.
+
 ## 7. App, seguridad y vistas
 
 - **Formulario del arreglo**: con producto Tarjeta se muestran una subgrilla **Tarjetas**, tipo de cambio, congela cargos, día de pago y los totales. Se ocultan o bloquean número, saldo inicial, monto abonado y plazo. Con Préstamo, como hoy.

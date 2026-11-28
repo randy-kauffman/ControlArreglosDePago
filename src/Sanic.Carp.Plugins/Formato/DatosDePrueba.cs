@@ -45,7 +45,7 @@ namespace Sanic.Carp.Plugins.Formato
                 else cuotas.Add(new CuotaDato(i, vencimiento, cuota));
             }
 
-            // Una clave por cada opción de valor simple de diseno/03 1.1 (las 20, con moneda); ninguna en nulo.
+            // Una clave por cada opción de valor simple de diseno/03 1.1 (las 20, con moneda) y de diseno/09 4.4 (las 3 de TC); ninguna en nulo.
             var valores = new Dictionary<string, object>(StringComparer.Ordinal)
             {
                 { "fechaFormalizacion", formalizacion },
@@ -67,10 +67,21 @@ namespace Sanic.Carp.Plugins.Formato
                 { "fechaFin", cuotas[capacidad - 1].Fecha },
                 { "cuentaDebitar", "CUENTA PRUEBA 0000000000" },
                 { "comentarios", "COMENTARIO DE PRUEBA" },
-                { "moneda", ClavesDelGenerador.TextoFormal(Moneda.Cordobas) }
+                { "moneda", ClavesDelGenerador.TextoFormal(Moneda.Cordobas) },
+                { "tipoCambio", 36.6243m },
+                { "congelaCargos", "NO" },
+                { "diaPago", 15 }
             };
 
-            return new DatosArreglo(valores, capacidad, cuotas);
+            // Las 10 tarjetas que admite un arreglo TC (diseno/09 5.2): la plantilla TC publicada tiene esas 10 filas y se llenan todas.
+            // Una plantilla de préstamo no mapea el bloque de tarjetas y el generador las ignora.
+            var tarjetas = new List<TarjetaDato>(Campos.MaximoDeTarjetas);
+            for (int i = 1; i <= Campos.MaximoDeTarjetas; i++)
+            {
+                tarjetas.Add(new TarjetaDato(i, "PRUEBA-TC-" + i.ToString("00", CultureInfo.InvariantCulture), 1000m * i, 100m * i, 127.30m * i));
+            }
+
+            return new DatosArreglo(valores, capacidad, cuotas, tarjetas);
         }
     }
 }

@@ -19,6 +19,8 @@ namespace Sanic.Carp.Plugins.Formato
     /// <c>saldoRemanente</c>, PlazoEnCuotas = <c>plazo</c>, CuotaMensual = <c>cuota</c>, TotalAPagar = <c>totalPagar</c>,
     /// FechaDeInicio = <c>fechaInicio</c>, FechaDeFinalizacion = <c>fechaFin</c>, CuentaADebitar = <c>cuentaDebitar</c>, Comentarios =
     /// <c>comentarios</c>, Moneda = <c>moneda</c>; las cinco columnas de cuota y los dos totales usan las constantes de <see cref="Campos"/>.
+    /// Formato TC (diseno/09 4.4): TipoDeCambio = <c>tipoCambio</c>, CongelaCargosEIntereses = <c>congelaCargos</c>, DiaDePago =
+    /// <c>diaPago</c>; las cinco columnas de tarjeta y sus tres totales también usan las constantes de <see cref="Campos"/>.
     /// </para>
     /// Toda comparación es ordinal y no depende de la cultura del hilo (diseno/03 0.6).
     /// </summary>
@@ -55,7 +57,19 @@ namespace Sanic.Carp.Plugins.Formato
             { CampoMapeable.CuotaMontoPagado, Campos.CuotaMontoPagado },
             { CampoMapeable.TotalMontosDeCuota, Campos.TotalMontoCuotas },
             { CampoMapeable.TotalMontosPagados, Campos.TotalMontoPagado },
-            { CampoMapeable.Moneda, "moneda" }
+            { CampoMapeable.Moneda, "moneda" },
+            // Formato TC (diseno/09-arreglo-tarjetas.md 4.4)
+            { CampoMapeable.TipoDeCambio, "tipoCambio" },
+            { CampoMapeable.CongelaCargosEIntereses, "congelaCargos" },
+            { CampoMapeable.DiaDePago, "diaPago" },
+            { CampoMapeable.TarjetaOrden, Campos.TarjetaOrden },
+            { CampoMapeable.TarjetaNumero, Campos.TarjetaNumero },
+            { CampoMapeable.TarjetaSaldoEnCordobas, Campos.TarjetaSaldoCordobas },
+            { CampoMapeable.TarjetaSaldoEnDolares, Campos.TarjetaSaldoDolares },
+            { CampoMapeable.TarjetaSaldoDolarizado, Campos.TarjetaSaldoDolarizado },
+            { CampoMapeable.TotalSaldosEnCordobas, Campos.TotalSaldoCordobas },
+            { CampoMapeable.TotalSaldosEnDolares, Campos.TotalSaldoDolares },
+            { CampoMapeable.TotalSaldosDolarizados, Campos.TotalSaldoDolarizado }
         });
 
         /// <summary>Clave del generador de una opción definida del choice; <see cref="ArgumentOutOfRangeException"/> si la opción no está definida.</summary>
@@ -75,7 +89,8 @@ namespace Sanic.Carp.Plugins.Formato
             return Claves.TryGetValue(campo, out clave);
         }
 
-        /// <summary>ValorSimple ⇒ Simple, TotalCalculado ⇒ Total, ColumnaDeBloqueDeCuotas ⇒ Bloque (4.3); <see cref="ArgumentOutOfRangeException"/> si no está definido.</summary>
+        /// <summary>ValorSimple ⇒ Simple, TotalCalculado ⇒ Total, ColumnaDeBloqueDeCuotas ⇒ Bloque (4.3), ColumnaDeBloqueDeTarjetas ⇒ BloqueTarjetas
+        /// (diseno/09 4.4); <see cref="ArgumentOutOfRangeException"/> si no está definido.</summary>
         public static TipoMapeo TipoDelGenerador(TipoDeMapeo tipo)
         {
             TipoMapeo traducido;
@@ -148,6 +163,7 @@ namespace Sanic.Carp.Plugins.Formato
                 case TipoDeMapeo.ValorSimple: traducido = TipoMapeo.Simple; return true;
                 case TipoDeMapeo.TotalCalculado: traducido = TipoMapeo.Total; return true;
                 case TipoDeMapeo.ColumnaDeBloqueDeCuotas: traducido = TipoMapeo.Bloque; return true;
+                case TipoDeMapeo.ColumnaDeBloqueDeTarjetas: traducido = TipoMapeo.BloqueTarjetas; return true;
                 default: traducido = default(TipoMapeo); return false;
             }
         }

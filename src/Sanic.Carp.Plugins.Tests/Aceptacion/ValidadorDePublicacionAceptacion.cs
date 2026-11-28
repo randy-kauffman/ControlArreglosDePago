@@ -294,8 +294,9 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion
             var campo = (CampoMapeable)campoNumerico;
             Assert.False(Enum.IsDefined(typeof(CampoMapeable), campo));
 
-            bool enBloque = tipo == TipoDeMapeo.ColumnaDeBloqueDeCuotas;
-            var extra = new FilaDeMapeo(enBloque ? HojaControl : HojaFormato, enBloque ? "Z7" : "Z90", tipo, campo, enBloque ? 60 : (int?)null);
+            bool enBloque = tipo == TipoDeMapeo.ColumnaDeBloqueDeCuotas || tipo == TipoDeMapeo.ColumnaDeBloqueDeTarjetas;
+            int? filas = tipo == TipoDeMapeo.ColumnaDeBloqueDeCuotas ? 60 : tipo == TipoDeMapeo.ColumnaDeBloqueDeTarjetas ? 10 : (int?)null;
+            var extra = new FilaDeMapeo(enBloque ? HojaControl : HojaFormato, enBloque ? "Z7" : "Z90", tipo, campo, filas);
 
             AssertUnErrorEnLaCelda("CARP-VER-007", extra.Celda, Validar(60, Mas(MapeoV07(), extra)));
         }
@@ -567,19 +568,32 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion
             CampoMapeable.CuotaFechaDePago, CampoMapeable.CuotaMontoPagado
         };
 
-        private static readonly CampoMapeable[] CamposDeTotal = { CampoMapeable.TotalMontosDeCuota, CampoMapeable.TotalMontosPagados };
+        private static readonly CampoMapeable[] CamposDeTarjeta =
+        {
+            CampoMapeable.TarjetaOrden, CampoMapeable.TarjetaNumero, CampoMapeable.TarjetaSaldoEnCordobas,
+            CampoMapeable.TarjetaSaldoEnDolares, CampoMapeable.TarjetaSaldoDolarizado
+        };
+
+        private static readonly CampoMapeable[] CamposDeTotal =
+        {
+            CampoMapeable.TotalMontosDeCuota, CampoMapeable.TotalMontosPagados,
+            CampoMapeable.TotalSaldosEnCordobas, CampoMapeable.TotalSaldosEnDolares, CampoMapeable.TotalSaldosDolarizados
+        };
 
         private static bool EsCompatible(CampoMapeable campo, TipoDeMapeo tipo)
         {
             bool esBloque = CamposDeBloque.Contains(campo);
+            bool esTarjeta = CamposDeTarjeta.Contains(campo);
             bool esTotal = CamposDeTotal.Contains(campo);
-            return (tipo == TipoDeMapeo.ValorSimple && !esBloque && !esTotal)
+            return (tipo == TipoDeMapeo.ValorSimple && !esBloque && !esTarjeta && !esTotal)
                 || (tipo == TipoDeMapeo.ColumnaDeBloqueDeCuotas && esBloque)
+                || (tipo == TipoDeMapeo.ColumnaDeBloqueDeTarjetas && esTarjeta)
                 || (tipo == TipoDeMapeo.TotalCalculado && esTotal);
         }
 
-        // Las 81 combinaciones (27 campos × 3 tipos) menos las siete compatibles de bloque y de total, que ya forman parte del mapeo base
-        // y repetirlas agregaría otro problema (la columna de bloque mapeada dos veces): quedan 74 casos.
+        // Las 152 combinaciones (38 campos × 4 tipos) menos las 15 compatibles de bloque, de tarjetas y de total: las de cuotas y totales
+        // de préstamo ya están en el mapeo base (repetirlas agregaría otro problema) y una columna de tarjetas sola sería un bloque de
+        // tarjetas incompleto (diseno/09 5.4); quedan 137 casos.
         public static IEnumerable<object[]> CombinacionesCampoTipoAProbar()
         {
             foreach (CampoMapeable campo in Enum.GetValues(typeof(CampoMapeable)))

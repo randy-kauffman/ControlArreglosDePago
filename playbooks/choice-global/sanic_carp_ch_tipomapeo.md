@@ -61,6 +61,14 @@ Advertencias: el idioma base del entorno de desarrollo es 1033. Las etiquetas so
         "3082": "Columna de bloque de cuotas"
       },
       "descripcion": "Columna del bloque repetido de cuotas; la celda es la de la primera cuota"
+    },
+    {
+      "valor": 159460004,
+      "etiqueta": {
+        "1033": "Columna de bloque de tarjetas",
+        "3082": "Columna de bloque de tarjetas"
+      },
+      "descripcion": "Columna del bloque repetido de tarjetas; la celda es la de la primera tarjeta"
     }
   ]
 }
@@ -97,7 +105,7 @@ python3 herramientas/construir/choice_global.py playbooks/choice-global/sanic_ca
 |---|---|---|
 | 1 | `GET GlobalOptionSetDefinitions(Name='sanic_carp_ch_tipomapeo')` | 200 · `IsGlobal = true` · `OptionSetType = Picklist` · `IsManaged = false` |
 | 2 | Display name en 1033 y en 3082, y descripción | los de la sección 2, ninguna etiqueta en otro idioma |
-| 3 | Opciones, en orden, con valor, etiqueta por idioma y descripción | `159460001 = Valor simple`, `159460002 = Total calculado`, `159460003 = Columna de bloque de cuotas`; ninguna más |
+| 3 | Opciones, en orden, con valor, etiqueta por idioma y descripción | `159460001 = Valor simple`, `159460002 = Total calculado`, `159460003 = Columna de bloque de cuotas`, `159460004 = Columna de bloque de tarjetas`; ninguna más |
 | 4 | Pertenece a la solución de la sección 1 | exactamente una fila en `solutioncomponents` |
 | 5 | Segunda ejecución de la herramienta sin `--solo-verificar` | estado `ya_existia`, código de salida 0, no cambia nada |
 | 6 | Muestra real: `python3 herramientas/construir/muestra_choice.py --guardar` (exporta la solución y compara todos los choices) | XML exportado en `playbooks/choice-global/muestras/sanic_carp_ch_tipomapeo.solucion.xml`, con las mismas opciones y etiquetas |
@@ -108,7 +116,7 @@ Se hacen todas las comprobaciones de la sección 5. Si todas pasan: `ya_existia`
 
 ## 7. Reversa
 
-`DELETE GlobalOptionSetDefinitions(Name='sanic_carp_ch_tipomapeo')`, posible solo mientras ninguna columna lo use. **Irreversible desde que tenga uso**: el nombre lógico `sanic_carp_ch_tipomapeo`, y los valores `159460001` a `159460003` una vez que haya datos con ellos; nunca se renumeran ni se reutilizan (BP-PP-193). Una opción que deja de usarse se retira de las vistas, no se borra.
+`DELETE GlobalOptionSetDefinitions(Name='sanic_carp_ch_tipomapeo')`, posible solo mientras ninguna columna lo use. **Irreversible desde que tenga uso**: el nombre lógico `sanic_carp_ch_tipomapeo`, y los valores `159460001` a `159460004` una vez que haya datos con ellos; nunca se renumeran ni se reutilizan (BP-PP-193). Una opción que deja de usarse se retira de las vistas, no se borra.
 
 ## 8. Fuera de alcance
 

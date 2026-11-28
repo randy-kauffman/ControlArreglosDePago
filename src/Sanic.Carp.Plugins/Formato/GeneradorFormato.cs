@@ -56,13 +56,14 @@ namespace Sanic.Carp.Plugins.Formato
             if (plantilla == null) throw new ArgumentNullException(nameof(plantilla));
             VerificarHuella(plantilla, huellaEsperada);
             var bloque = ValidadorMapeo.ValidarYObtenerBloque(mapeo);
-            ValidarDatos(mapeo, bloque, datos);
+            var tarjetas = ValidadorMapeo.ValidarYObtenerBloqueDeTarjetas(mapeo);
+            ValidarDatos(mapeo, bloque, tarjetas, datos);
 
             VerificarContenedor(plantilla);
 
             try
             {
-                return Rellenar(plantilla, mapeo, bloque, datos);
+                return Rellenar(plantilla, mapeo, bloque, tarjetas, datos);
             }
             catch (FormatoException)
             {
@@ -82,7 +83,8 @@ namespace Sanic.Carp.Plugins.Formato
             }
         }
 
-        private static ResultadoGeneracion Rellenar(byte[] plantilla, IReadOnlyList<MapeoCelda> mapeo, ValidadorMapeo.Bloque bloque, DatosArreglo datos)
+        private static ResultadoGeneracion Rellenar(byte[] plantilla, IReadOnlyList<MapeoCelda> mapeo, ValidadorMapeo.Bloque bloque,
+            ValidadorMapeo.Bloque tarjetas, DatosArreglo datos)
         {
             using (var memoria = new MemoryStream())
             {
@@ -97,7 +99,7 @@ namespace Sanic.Carp.Plugins.Formato
                         throw new PlantillaInvalidaException("El archivo no tiene un libro de Excel (workbook) con hojas.");
                     }
                     var hojas = ResolverHojas(libro, mapeo);
-                    VerificarCeldasVisibles(hojas, mapeo, bloque);
+                    VerificarCeldasVisibles(hojas, mapeo, bloque, tarjetas);
                     var estilos = EstilosInfo.Cargar(libro);
                     var escritor = new Escritor(libro, hojas, estilos, EsSistema1904(libro));
                     escritor.PrepararTextos();
@@ -111,6 +113,7 @@ namespace Sanic.Carp.Plugins.Formato
                         escritor.Escribir(m.Hoja, ReferenciaCelda.Parse(m.Celda), CalcularTotal(m.Campo, datos));
                     }
                     EscribirBloque(escritor, bloque, datos);
+                    if (tarjetas != null) EscribirBloqueDeTarjetas(escritor, tarjetas, datos);
 
                     // Las hojas que el mapeo no nombra no se tocan, pero cuentan: calcChain y sharedStrings son del libro entero
                     // (diseno/03 4.3 puntos 13 y 18).
@@ -205,12 +208,13 @@ namespace Sanic.Carp.Plugins.Formato
 
         // ---------------------------------------------------------------- datos
 
-        private static void ValidarDatos(IReadOnlyList<MapeoCelda> mapeo, ValidadorMapeo.Bloque bloque, DatosArreglo datos)
+        private static void ValidarDatos(IReadOnlyList<MapeoCelda> mapeo, ValidadorMapeo.Bloque bloque, ValidadorMapeo.Bloque tarjetas, DatosArreglo datos)
         {
-            if (datos == null || datos.Valores == null || datos.Cuotas == null)
+            if (datos == null || datos.Valores == null || datos.Cuotas == null || datos.Tarjetas == null)
             {
-                throw new DatosInvalidosException("Los datos del arreglo están incompletos (valores o cuotas nulos).");
+                throw new DatosInvalidosException("Los datos del arreglo están incompletos (valores, cuotas o tarjetas nulos).");
             }
+            ValidarTarjetas(tarjetas, datos.Tarjetas);
             if (datos.Plazo < 1)
             {
                 throw new DatosInvalidosException("El plazo debe ser al menos 1 cuota y fue " + Num(datos.Plazo) + ".");
@@ -250,6 +254,29 @@ namespace Sanic.Carp.Plugins.Formato
             }
         }
 
+        /// <summary>
+        /// Tarjetas del formato TC (diseno/09 5.2 y 6): como mucho <see cref="Campos.MaximoDeTarjetas"/> y, si el mapeo tiene bloque de
+        /// tarjetas, no más que sus filas. Sin bloque (un préstamo) las tarjetas no se imprimen, pero el tope y la forma se validan igual.
+        /// </summary>
+        private static void ValidarTarjetas(ValidadorMapeo.Bloque bloque, IReadOnlyList<TarjetaDato> tarjetas)
+        {
+            if (tarjetas.Count > Campos.MaximoDeTarjetas)
+            {
+                throw new DatosInvalidosException("El arreglo trae " + Num(tarjetas.Count) + " tarjetas; el máximo es " + Num(Campos.MaximoDeTarjetas) + ".");
+            }
+            if (bloque != null && tarjetas.Count > bloque.FilasMaximas)
+            {
+                throw new DatosInvalidosException("El arreglo trae " + Num(tarjetas.Count) + " tarjetas y el bloque de tarjetas de esta versión de plantilla tiene "
+                    + Num(bloque.FilasMaximas) + " filas.");
+            }
+            for (int i = 0; i < tarjetas.Count; i++)
+            {
+                var t = tarjetas[i];
+                if (t == null) throw new DatosInvalidosException("La tarjeta " + Num(i + 1) + " del arreglo es nula.");
+                if (t.Numero != null) ValidarTexto("El número de la tarjeta " + Num(i + 1), t.Numero);
+            }
+        }
+
         private static void ValidarValorSimple(MapeoCelda m, object valor)
         {
             var donde = "El campo '" + m.Campo + "' (celda " + m.Celda.ToUpperInvariant() + ")";
@@ -265,6 +292,11 @@ namespace Sanic.Carp.Plugins.Formato
                 throw new DatosInvalidosException(donde + " tiene un tipo no soportado (" + valor.GetType().Name
                     + "): use string, int, long, decimal, DateTime o null.");
             }
+            ValidarTexto(donde, texto);
+        }
+
+        private static void ValidarTexto(string donde, string texto)
+        {
             if (texto.Length > MaxLargoTexto)
             {
                 throw new DatosInvalidosException(donde + " tiene un texto de " + Num(texto.Length) + " caracteres (el máximo de una celda es " + Num(MaxLargoTexto) + "), tipo string.");
@@ -299,12 +331,18 @@ namespace Sanic.Carp.Plugins.Formato
 
         private static decimal CalcularTotal(string campo, DatosArreglo datos)
         {
-            decimal total = 0m;
-            foreach (var c in datos.Cuotas)
+            switch (campo)
             {
-                total += campo == Campos.TotalMontoCuotas ? c.Monto : (c.MontoPagado ?? 0m);
+                case Campos.TotalMontoCuotas: return datos.Cuotas.Sum(c => c.Monto);
+                case Campos.TotalMontoPagado: return datos.Cuotas.Sum(c => c.MontoPagado ?? 0m);
+                // Formato TC (diseno/09 6): el dolarizado suma los saldos ya redondeados de cada tarjeta (D-56).
+                case Campos.TotalSaldoCordobas: return datos.Tarjetas.Sum(t => t.SaldoCordobas);
+                case Campos.TotalSaldoDolares: return datos.Tarjetas.Sum(t => t.SaldoDolares);
+                case Campos.TotalSaldoDolarizado: return datos.Tarjetas.Sum(t => t.SaldoDolarizado);
+                default:
+                    // El validador del mapeo ya rechazó cualquier otro total.
+                    throw new InvalidOperationException("Total desconocido '" + campo + "'.");
             }
-            return total;
         }
 
         private static string Num(long n)
@@ -332,6 +370,32 @@ namespace Sanic.Carp.Plugins.Formato
                             case Campos.CuotaMonto: valor = cuota.Monto; break;
                             case Campos.CuotaFechaPago: valor = cuota.FechaPago; break;
                             case Campos.CuotaMontoPagado: valor = cuota.MontoPagado; break;
+                        }
+                    }
+                    escritor.Escribir(bloque.Hoja, celda, valor);
+                }
+            }
+        }
+
+        /// <summary>Bloque de tarjetas (diseno/09 6): una fila por tarjeta en orden; las filas sobrantes se limpian conservando el estilo.</summary>
+        private static void EscribirBloqueDeTarjetas(Escritor escritor, ValidadorMapeo.Bloque bloque, DatosArreglo datos)
+        {
+            foreach (var par in bloque.ColumnaPorCampo)
+            {
+                for (int i = 1; i <= bloque.FilasMaximas; i++)
+                {
+                    var celda = new ReferenciaCelda(par.Value, bloque.FilaInicial + i - 1);
+                    object valor = null;
+                    if (i <= datos.Tarjetas.Count)
+                    {
+                        var t = datos.Tarjetas[i - 1];
+                        switch (par.Key)
+                        {
+                            case Campos.TarjetaOrden: valor = t.Orden; break;
+                            case Campos.TarjetaNumero: valor = t.Numero; break;
+                            case Campos.TarjetaSaldoCordobas: valor = t.SaldoCordobas; break;
+                            case Campos.TarjetaSaldoDolares: valor = t.SaldoDolares; break;
+                            case Campos.TarjetaSaldoDolarizado: valor = t.SaldoDolarizado; break;
                         }
                     }
                     escritor.Escribir(bloque.Hoja, celda, valor);
@@ -382,7 +446,8 @@ namespace Sanic.Carp.Plugins.Formato
         }
 
         /// <summary>Una celda mapeada dentro de una combinación, que no sea la primera, escribiría en un lugar que no se ve ni se imprime.</summary>
-        private static void VerificarCeldasVisibles(Dictionary<string, HojaEditable> hojas, IReadOnlyList<MapeoCelda> mapeo, ValidadorMapeo.Bloque bloque)
+        private static void VerificarCeldasVisibles(Dictionary<string, HojaEditable> hojas, IReadOnlyList<MapeoCelda> mapeo, ValidadorMapeo.Bloque bloque,
+            ValidadorMapeo.Bloque tarjetas)
         {
             var errores = new List<string>();
             Action<string, ReferenciaCelda, string> revisar = (nombre, r, campo) =>
@@ -394,15 +459,19 @@ namespace Sanic.Carp.Plugins.Formato
                         + " y no es su primera celda: lo que se escriba ahí no se ve ni se imprime.");
                 }
             };
-            foreach (var m in mapeo.Where(x => x.Tipo != TipoMapeo.Bloque))
+            foreach (var m in mapeo.Where(x => x.Tipo != TipoMapeo.Bloque && x.Tipo != TipoMapeo.BloqueTarjetas))
             {
                 revisar(m.Hoja, ReferenciaCelda.Parse(m.Celda), m.Campo);
             }
-            foreach (var par in bloque.ColumnaPorCampo)
+            foreach (var b in new[] { bloque, tarjetas })
             {
-                for (int fila = bloque.FilaInicial; fila <= bloque.FilaFinal; fila++)
+                if (b == null) continue;
+                foreach (var par in b.ColumnaPorCampo)
                 {
-                    revisar(bloque.Hoja, new ReferenciaCelda(par.Value, fila), par.Key);
+                    for (int fila = b.FilaInicial; fila <= b.FilaFinal; fila++)
+                    {
+                        revisar(b.Hoja, new ReferenciaCelda(par.Value, fila), par.Key);
+                    }
                 }
             }
             if (errores.Count > 0) throw new MapeoInvalidoException(errores);

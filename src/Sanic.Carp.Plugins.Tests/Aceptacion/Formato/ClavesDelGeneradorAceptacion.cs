@@ -49,6 +49,24 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Formato
             { CampoMapeable.TotalMontosDeCuota, "total.montoCuotas" },
             { CampoMapeable.TotalMontosPagados, "total.montoPagado" },
             { CampoMapeable.Moneda, "moneda" },
+            // Tarjetas (diseno/09-arreglo-tarjetas.md 4.4)
+            { CampoMapeable.TipoDeCambio, "tipoCambio" },
+            { CampoMapeable.CongelaCargosEIntereses, "congelaCargos" },
+            { CampoMapeable.DiaDePago, "diaPago" },
+            { CampoMapeable.TarjetaOrden, "tarjeta.orden" },
+            { CampoMapeable.TarjetaNumero, "tarjeta.numero" },
+            { CampoMapeable.TarjetaSaldoEnCordobas, "tarjeta.saldoCordobas" },
+            { CampoMapeable.TarjetaSaldoEnDolares, "tarjeta.saldoDolares" },
+            { CampoMapeable.TarjetaSaldoDolarizado, "tarjeta.saldoDolarizado" },
+            { CampoMapeable.TotalSaldosEnCordobas, "total.saldoCordobas" },
+            { CampoMapeable.TotalSaldosEnDolares, "total.saldoDolares" },
+            { CampoMapeable.TotalSaldosDolarizados, "total.saldoDolarizado" },
+        };
+
+        private static readonly CampoMapeable[] OpcionesDeBloqueDeTarjetas =
+        {
+            CampoMapeable.TarjetaOrden, CampoMapeable.TarjetaNumero, CampoMapeable.TarjetaSaldoEnCordobas,
+            CampoMapeable.TarjetaSaldoEnDolares, CampoMapeable.TarjetaSaldoDolarizado
         };
 
         private static readonly CampoMapeable[] OpcionesDeBloque =
@@ -57,7 +75,11 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Formato
             CampoMapeable.CuotaFechaDePago, CampoMapeable.CuotaMontoPagado
         };
 
-        private static readonly CampoMapeable[] OpcionesDeTotal = { CampoMapeable.TotalMontosDeCuota, CampoMapeable.TotalMontosPagados };
+        private static readonly CampoMapeable[] OpcionesDeTotal =
+        {
+            CampoMapeable.TotalMontosDeCuota, CampoMapeable.TotalMontosPagados,
+            CampoMapeable.TotalSaldosEnCordobas, CampoMapeable.TotalSaldosEnDolares, CampoMapeable.TotalSaldosDolarizados
+        };
 
         public static TheoryData<CampoMapeable> TodasLasOpciones()
         {
@@ -70,7 +92,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Formato
         [MemberData(nameof(TodasLasOpciones))]
         public void Clave_DeCadaOpcionDefinidaDelChoice_EsLaDeLaTablaDelDiseno(CampoMapeable campo)
         {
-            // Si se agrega una opción al choice y esta tabla no la trae, la prueba falla a propósito (diseno/03 1.1, "cubre las 27 opciones").
+            // Si se agrega una opción al choice y esta tabla no la trae, la prueba falla a propósito (diseno/03 1.1, "cubre las 38 opciones": 27 de préstamo y 11 de tarjetas, diseno/09 4.4).
             Assert.True(ClavesDelDiseno.ContainsKey(campo),
                 "la opción " + campo + " no está en la tabla del diseño 1.1: agréguela al diseño, a ClavesDelGenerador y a esta prueba");
 
@@ -78,16 +100,16 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Formato
         }
 
         [Fact]
-        public void Clave_CubreLas27OpcionesDelChoiceYNoSeRepiteNinguna()
+        public void Clave_CubreLas38OpcionesDelChoiceYNoSeRepiteNinguna()
         {
             var opciones = Enum.GetValues(typeof(CampoMapeable)).Cast<CampoMapeable>().ToList();
 
             var claves = opciones.Select(o => ClavesDelGenerador.Clave(o)).ToList();
 
-            Assert.Equal(27, opciones.Count);
-            Assert.Equal(27, ClavesDelDiseno.Count);
+            Assert.Equal(38, opciones.Count);
+            Assert.Equal(38, ClavesDelDiseno.Count);
             Assert.All(claves, c => Assert.False(string.IsNullOrWhiteSpace(c)));
-            Assert.Equal(27, claves.Distinct(StringComparer.Ordinal).Count());
+            Assert.Equal(38, claves.Distinct(StringComparer.Ordinal).Count());
         }
 
         [Fact]
@@ -98,6 +120,8 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Formato
                 OpcionesDeBloque.Select(o => ClavesDelGenerador.Clave(o)).OrderBy(x => x, StringComparer.Ordinal));
             Assert.Equal(Campos.Totales.OrderBy(x => x, StringComparer.Ordinal),
                 OpcionesDeTotal.Select(o => ClavesDelGenerador.Clave(o)).OrderBy(x => x, StringComparer.Ordinal));
+            Assert.Equal(Campos.BloqueDeTarjetasCompleto.OrderBy(x => x, StringComparer.Ordinal),
+                OpcionesDeBloqueDeTarjetas.Select(o => ClavesDelGenerador.Clave(o)).OrderBy(x => x, StringComparer.Ordinal));
         }
 
         [Fact]
@@ -105,13 +129,14 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Formato
         {
             // El generador reserva cuota.* y total.* (spike 1, hallazgo 2): un valor simple con esa clave sería rechazado.
             var simples = Enum.GetValues(typeof(CampoMapeable)).Cast<CampoMapeable>()
-                .Where(o => !OpcionesDeBloque.Contains(o) && !OpcionesDeTotal.Contains(o)).ToList();
+                .Where(o => !OpcionesDeBloque.Contains(o) && !OpcionesDeBloqueDeTarjetas.Contains(o) && !OpcionesDeTotal.Contains(o)).ToList();
 
-            Assert.Equal(20, simples.Count);        // las 19 primeras y Moneda (dicc. §3.1, columna 4)
+            Assert.Equal(23, simples.Count);        // las 19 primeras, Moneda y las 3 de TC (dicc. §3.1, columna 4; diseno/09 4.4)
             foreach (var o in simples)
             {
                 var clave = ClavesDelGenerador.Clave(o);
-                Assert.False(clave.StartsWith("cuota.", StringComparison.Ordinal) || clave.StartsWith("total.", StringComparison.Ordinal),
+                Assert.False(clave.StartsWith("cuota.", StringComparison.Ordinal) || clave.StartsWith("tarjeta.", StringComparison.Ordinal)
+                    || clave.StartsWith("total.", StringComparison.Ordinal),
                     "la opción " + o + " es de valor simple y su clave '" + clave + "' está reservada al bloque o a los totales");
             }
         }
@@ -125,9 +150,9 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Formato
 
         public static TheoryData<int> OpcionesNoDefinidas()
         {
-            // 0 y negativos, un valor cualquiera, el anterior a la primera opción (159460001), el siguiente a la última (159460028)
+            // 0 y negativos, un valor cualquiera, el anterior a la primera opción (159460001), el siguiente a la última (159460039)
             // y los extremos del entero: una opción nueva del choice que el código aún no conoce (dicc. P-18).
-            return new TheoryData<int> { 0, -1, 999, 159460000, 159460028, int.MaxValue, int.MinValue };
+            return new TheoryData<int> { 0, -1, 999, 159460000, 159460039, int.MaxValue, int.MinValue };
         }
 
         [Theory]
@@ -169,6 +194,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Formato
             d.Add(TipoDeMapeo.ValorSimple, TipoMapeo.Simple);
             d.Add(TipoDeMapeo.TotalCalculado, TipoMapeo.Total);
             d.Add(TipoDeMapeo.ColumnaDeBloqueDeCuotas, TipoMapeo.Bloque);
+            d.Add(TipoDeMapeo.ColumnaDeBloqueDeTarjetas, TipoMapeo.BloqueTarjetas);
             return d;
         }
 
@@ -184,7 +210,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Formato
         {
             var definidos = Enum.GetValues(typeof(TipoDeMapeo)).Cast<TipoDeMapeo>().ToList();
 
-            Assert.Equal(3, definidos.Count);       // si el choice crece, esta prueba obliga a decidir la traducción
+            Assert.Equal(4, definidos.Count);       // si el choice crece, esta prueba obliga a decidir la traducción
             foreach (var t in definidos) ClavesDelGenerador.TipoDelGenerador(t);
         }
 
@@ -192,7 +218,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Formato
         [InlineData(0)]
         [InlineData(-1)]
         [InlineData(159460000)]
-        [InlineData(159460004)]
+        [InlineData(159460005)]
         [InlineData(int.MaxValue)]
         public void TipoDelGenerador_DeUnTipoNoDefinido_LanzaArgumentOutOfRange(int valor)
         {

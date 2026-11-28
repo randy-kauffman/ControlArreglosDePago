@@ -18,6 +18,16 @@ namespace Sanic.Carp.Plugins.Formato
         public const string TotalMontoCuotas = "total.montoCuotas";
         public const string TotalMontoPagado = "total.montoPagado";
 
+        // Bloque de tarjetas del formato TC (diseno/09-arreglo-tarjetas.md 4.4).
+        public const string TarjetaOrden = "tarjeta.orden";
+        public const string TarjetaNumero = "tarjeta.numero";
+        public const string TarjetaSaldoCordobas = "tarjeta.saldoCordobas";
+        public const string TarjetaSaldoDolares = "tarjeta.saldoDolares";
+        public const string TarjetaSaldoDolarizado = "tarjeta.saldoDolarizado";
+        public const string TotalSaldoCordobas = "total.saldoCordobas";
+        public const string TotalSaldoDolares = "total.saldoDolares";
+        public const string TotalSaldoDolarizado = "total.saldoDolarizado";
+
         /// <summary>Un bloque está completo solo si trae las cinco columnas del calendario.</summary>
         // Array.AsReadOnly: un arreglo expuesto como IReadOnlyList se puede mutar con un cast (guardia PA5E_GRD_01, cierre del 5e).
         public static readonly IReadOnlyList<string> BloqueCompleto = Array.AsReadOnly(new[]
@@ -25,7 +35,19 @@ namespace Sanic.Carp.Plugins.Formato
             CuotaNumero, CuotaFecha, CuotaMonto, CuotaFechaPago, CuotaMontoPagado
         });
 
-        public static readonly IReadOnlyList<string> Totales = Array.AsReadOnly(new[] { TotalMontoCuotas, TotalMontoPagado });
+        /// <summary>El bloque de tarjetas, si se mapea, trae sus cinco columnas (diseno/09 5.4).</summary>
+        public static readonly IReadOnlyList<string> BloqueDeTarjetasCompleto = Array.AsReadOnly(new[]
+        {
+            TarjetaOrden, TarjetaNumero, TarjetaSaldoCordobas, TarjetaSaldoDolares, TarjetaSaldoDolarizado
+        });
+
+        public static readonly IReadOnlyList<string> Totales = Array.AsReadOnly(new[]
+        {
+            TotalMontoCuotas, TotalMontoPagado, TotalSaldoCordobas, TotalSaldoDolares, TotalSaldoDolarizado
+        });
+
+        /// <summary>Tarjetas por arreglo TC (diseno/09 5.2): también las filas del bloque de tarjetas de una plantilla publicada.</summary>
+        public const int MaximoDeTarjetas = 10;
 
         /// <summary>
         /// Capacidad máxima de cualquier versión de plantilla (RF-06, D-16). Mismo valor que <c>GeneradorDeCalendario.PlazoMaximo</c> del

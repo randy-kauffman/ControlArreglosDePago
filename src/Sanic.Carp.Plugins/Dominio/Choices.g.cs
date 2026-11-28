@@ -61,6 +61,28 @@ namespace Sanic.Carp.Plugins.Dominio
         TotalMontosPagados = 159460026,
         /// <summary>Moneda</summary>
         Moneda = 159460027,
+        /// <summary>Tipo de cambio</summary>
+        TipoDeCambio = 159460028,
+        /// <summary>Congela cargos e intereses</summary>
+        CongelaCargosEIntereses = 159460029,
+        /// <summary>Dia de pago</summary>
+        DiaDePago = 159460030,
+        /// <summary>Tarjeta: orden</summary>
+        TarjetaOrden = 159460031,
+        /// <summary>Tarjeta: numero</summary>
+        TarjetaNumero = 159460032,
+        /// <summary>Tarjeta: saldo en cordobas</summary>
+        TarjetaSaldoEnCordobas = 159460033,
+        /// <summary>Tarjeta: saldo en dolares</summary>
+        TarjetaSaldoEnDolares = 159460034,
+        /// <summary>Tarjeta: saldo dolarizado</summary>
+        TarjetaSaldoDolarizado = 159460035,
+        /// <summary>Total: saldos en cordobas</summary>
+        TotalSaldosEnCordobas = 159460036,
+        /// <summary>Total: saldos en dolares</summary>
+        TotalSaldosEnDolares = 159460037,
+        /// <summary>Total: saldos dolarizados</summary>
+        TotalSaldosDolarizados = 159460038,
     }
 
     /// <summary>Choice global <c>sanic_carp_ch_canalorigen</c> (CH - CARP - Canal de origen).</summary>
@@ -147,5 +169,7 @@ namespace Sanic.Carp.Plugins.Dominio
         TotalCalculado = 159460002,
         /// <summary>Columna de bloque de cuotas</summary>
         ColumnaDeBloqueDeCuotas = 159460003,
+        /// <summary>Columna de bloque de tarjetas</summary>
+        ColumnaDeBloqueDeTarjetas = 159460004,
     }
 }

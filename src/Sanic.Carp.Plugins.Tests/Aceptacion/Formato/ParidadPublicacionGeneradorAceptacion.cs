@@ -85,6 +85,40 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Formato
             return m;
         }
 
+        private const string HojaTc = "ARP ESPECIAL";
+
+        private static FilaDeMapeo Tarjeta(string celda, CampoMapeable campo, int? filas)
+        {
+            return new FilaDeMapeo(HojaTc, celda, TipoDeMapeo.ColumnaDeBloqueDeTarjetas, campo, filas);
+        }
+
+        /// <summary>El mapeo de la v01 TC (diseno/09 4.4): tarjetas desde la fila 15, cuotas desde la 62 (48 filas).</summary>
+        private static List<FilaDeMapeo> MapeoTc(int filasTarjetas = 10, int filaCuotas = 62)
+        {
+            var h = HojaTc;
+            return new List<FilaDeMapeo>
+            {
+                Simple(h, "C4", CampoMapeable.FechaDeFormalizacion), Simple(h, "E4", CampoMapeable.OficialDeArreglo),
+                Simple(h, "C5", CampoMapeable.NombreDelCliente), Simple(h, "E5", CampoMapeable.CedulaDelCliente),
+                Simple(h, "C6", CampoMapeable.CorreoDelCliente), Simple(h, "E6", CampoMapeable.CelularDelCliente),
+                Simple(h, "C8", CampoMapeable.TipoDeArreglo), Simple(h, "E8", CampoMapeable.CongelaCargosEIntereses),
+                Simple(h, "C9", CampoMapeable.SaldoInicial), Simple(h, "E9", CampoMapeable.CuotaMensual),
+                Simple(h, "C10", CampoMapeable.DiaDePago), Simple(h, "E10", CampoMapeable.PlazoEnCuotas),
+                Simple(h, "C11", CampoMapeable.FechaDeInicio), Simple(h, "E11", CampoMapeable.FechaDeFinalizacion),
+                Simple(h, "E12", CampoMapeable.TipoDeCambio), Simple(h, "E13", CampoMapeable.CuentaADebitar),
+                Simple(h, "C27", CampoMapeable.Comentarios),
+                Tarjeta("A15", CampoMapeable.TarjetaOrden, filasTarjetas), Tarjeta("B15", CampoMapeable.TarjetaNumero, filasTarjetas),
+                Tarjeta("C15", CampoMapeable.TarjetaSaldoEnCordobas, filasTarjetas), Tarjeta("D15", CampoMapeable.TarjetaSaldoEnDolares, filasTarjetas),
+                Tarjeta("E15", CampoMapeable.TarjetaSaldoDolarizado, filasTarjetas),
+                Total(h, "C25", CampoMapeable.TotalSaldosEnCordobas), Total(h, "D25", CampoMapeable.TotalSaldosEnDolares),
+                Total(h, "E25", CampoMapeable.TotalSaldosDolarizados),
+                Bloque(h, "A" + filaCuotas, CampoMapeable.CuotaNumero, 48), Bloque(h, "B" + filaCuotas, CampoMapeable.CuotaFechaDeVencimiento, 48),
+                Bloque(h, "C" + filaCuotas, CampoMapeable.CuotaMonto, 48), Bloque(h, "D" + filaCuotas, CampoMapeable.CuotaFechaDePago, 48),
+                Bloque(h, "E" + filaCuotas, CampoMapeable.CuotaMontoPagado, 48),
+                Total(h, "C" + (filaCuotas + 48), CampoMapeable.TotalMontosDeCuota), Total(h, "E" + (filaCuotas + 48), CampoMapeable.TotalMontosPagados),
+            };
+        }
+
         private static List<FilaDeMapeo> Mas(List<FilaDeMapeo> filas, params FilaDeMapeo[] extra)
         {
             var copia = new List<FilaDeMapeo>(filas);
@@ -132,6 +166,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Formato
                 Simple(HojaFormato, "G30", CampoMapeable.Comentarios), Simple(HojaControl, "G30", CampoMapeable.Moneda)))),
             Par("un mismo campo en dos celdas", () => Con(Mas(MapeoV07(), Simple(HojaFormato, "G31", CampoMapeable.NombreDelCliente)))),
             Par("sin totales mapeados", () => Con(MapeoV07(60, 7, false))),
+            Par("el mapeo TC v01 con 10 tarjetas y capacidad 48", () => Con(MapeoTc(), 48)),
         };
 
         private static KeyValuePair<string, Func<Caso>> Par(string nombre, Func<Caso> caso)
@@ -187,6 +222,19 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Formato
             Par("Número de arreglo con tipo bloque", () => Con(Cambiando(MapeoV07(), CampoMapeable.NumeroDeArreglo, Bloque(HojaFormato, "F12", CampoMapeable.NumeroDeArreglo, 60)))),
             Par("Total: montos de cuota con tipo bloque", () => Con(Cambiando(MapeoV07(), CampoMapeable.TotalMontosDeCuota, Bloque(HojaControl, "C67", CampoMapeable.TotalMontosDeCuota, 60)))),
             Par("Moneda con tipo total", () => Con(Cambiando(MapeoV07(), CampoMapeable.Moneda, Total(HojaFormato, "B16", CampoMapeable.Moneda)))),
+            // Bloque de tarjetas (diseno/09 5.4)
+            Par("TC: bloque de tarjetas sin Tarjeta: saldo dolarizado", () => Con(Sin(MapeoTc(), CampoMapeable.TarjetaSaldoDolarizado), 48)),
+            Par("TC: una columna de tarjetas en otra hoja", () => Con(Cambiando(MapeoTc(), CampoMapeable.TarjetaNumero,
+                new FilaDeMapeo("OTRA", "B15", TipoDeMapeo.ColumnaDeBloqueDeTarjetas, CampoMapeable.TarjetaNumero, 10)), 48)),
+            Par("TC: Tarjeta: numero mapeada dos veces", () => Con(Mas(MapeoTc(), Tarjeta("G15", CampoMapeable.TarjetaNumero, 10)), 48)),
+            Par("TC: una columna de tarjetas empieza en otra fila", () => Con(Cambiando(MapeoTc(), CampoMapeable.TarjetaNumero, Tarjeta("B16", CampoMapeable.TarjetaNumero, 10)), 48)),
+            Par("TC: filas máximas de tarjetas 0", () => Con(MapeoTc(0), 48)),
+            Par("TC: filas máximas de tarjetas 11", () => Con(MapeoTc(11), 48)),
+            Par("TC: una celda simple dentro del bloque de tarjetas", () => Con(Mas(MapeoTc(), Simple(HojaTc, "B20", CampoMapeable.Moneda)), 48)),
+            Par("TC: el bloque de cuotas pisa el de tarjetas", () => Con(MapeoTc(10, 20), 48)),
+            Par("TC: Tarjeta: numero con tipo valor simple", () => Con(Mas(MapeoTc(), Simple(HojaTc, "G1", CampoMapeable.TarjetaNumero)), 48)),
+            Par("TC: Cuota: monto con tipo bloque de tarjetas", () => Con(Mas(MapeoTc(), Tarjeta("G15", CampoMapeable.CuotaMonto, 10)), 48)),
+            Par("TC: Tarjeta: numero con tipo bloque de cuotas", () => Con(Mas(MapeoTc(), Bloque(HojaTc, "G62", CampoMapeable.TarjetaNumero, 48)), 48)),
         };
 
         public static TheoryData<string> NombresDeRechazados()
@@ -236,6 +284,30 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Formato
             Assert.Single(errores);
             Assert.Equal("CARP-VER-008", errores[0].Codigo);
             GeneradorFormato.ValidarMapeo(ParaElGenerador(filas));
+        }
+
+        [Fact]
+        public void BloqueDeTarjetasDe9Filas_LaPublicacionLoFrenaPorqueElArregloAdmite10YElGeneradorLoAcepta()
+        {
+            // diseno/09 5.2 y 5.4: un arreglo TC admite hasta 10 tarjetas, así que la plantilla publicada tiene que tener las 10 filas.
+            // El generador solo exige un bloque coherente (1 a 10 filas) y que las tarjetas del arreglo quepan (DatosInvalidos).
+            var filas = MapeoTc(9);
+
+            var errores = ValidadorDePublicacion.Validar(48, filas);
+
+            Assert.Single(errores);
+            Assert.Equal("CARP-VER-007", errores[0].Codigo);
+            Assert.Contains("10", errores[0].ToString());
+            GeneradorFormato.ValidarMapeo(ParaElGenerador(filas));
+        }
+
+        [Fact]
+        public void LaCapacidadDeLaVersion_SoloSeComparaConElBloqueDeCuotasNoConElDeTarjetas()
+        {
+            Assert.Empty(ValidadorDePublicacion.Validar(48, MapeoTc()));
+            var errores = ValidadorDePublicacion.Validar(10, MapeoTc());
+            Assert.Single(errores);
+            Assert.Equal("CARP-VER-008", errores[0].Codigo);
         }
 
         // ---- La celda A1 se interpreta igual en los dos lados ----
