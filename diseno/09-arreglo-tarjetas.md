@@ -21,18 +21,23 @@ Los préstamos no cambian: un número, una moneda, la v07 y las mismas reglas.
 | Condiciones | B8:E13 | Tipo (Temporal o Cancelación), **congelamiento de cargos e intereses (SI/NO)**, monto total adeudado en US$, cuota mensual en US$, **día de pago**, plazo en meses, fecha del primer pago, fecha del último pago, **tipo de cambio**, cuenta donde se aplican los pagos (E13) |
 | Saldos por tarjeta | filas 15 a 24, totales en la 25 | Número de tarjeta, saldo en C$, saldo en US$, saldo dolarizado |
 | Nota y comentarios | B26, C27:E27 | "Todas las tarjetas quedarán canceladas…" (texto fijo) y comentarios |
-| Detalle de pagos | filas 30 a 34 (pasa a 30 a 39), totales | Cuota por tarjeta en C$, en US$ y total en US$ |
-| Cláusula y firma | B39:E51, B53 | Texto legal de TC. **Solo firma el cliente** |
-| Calendario | filas 57 a 104, total en la 105 | 48 cuotas: fecha, monto en US$, fecha de pago, monto pagado |
+| Detalle de pagos | filas 28 a 35, **ocultas** en el archivo de negocio (pasan a 28 a 40) | Cuota por tarjeta en C$, en US$ y total en US$. No se imprime |
+| Cláusula y firma | B39:E51, B53 (en la v01: B44:E56, B58) | Texto legal de TC. **Solo firma el cliente** |
+| Calendario | filas 57 a 104, total en la 105 (en la v01: 62 a 109, total en la 110) | 48 cuotas: fecha, monto en US$, fecha de pago, monto pagado |
 
 ### 2.1 Correcciones de la plantilla (autorizadas por el usuario el 2026-11-28)
 
-1. El detalle de pagos pasa de 5 filas a **10**, una por tarjeta, alineado con los saldos.
-2. Se corrigen las fórmulas de las filas 33 y 34, que tomaban las tarjetas 9 y 10 (`C23`, `C24`, `D23`, `D24`) en lugar de la 4 y la 5. Con el punto 3 esas fórmulas desaparecen igual, pero la plantilla tiene que quedar correcta si alguien la abre sin generar.
-3. **Las celdas calculadas pasan a ser valores que escribe el generador**: plazo, saldos dolarizados, cuotas por tarjeta y totales. Es el mismo criterio de la v07 (D-16). Así el plazo nunca sale con decimales y lo que firma el cliente es lo mismo que guarda el sistema.
+1. El detalle de pagos (oculto) pasa de 5 filas a **10**, una por tarjeta, alineado con los saldos. **Sigue oculto** (D-48).
+2. Se corrigen las fórmulas de las filas 33 y 34, que tomaban las tarjetas 9 y 10 (`C23`, `C24`, `D23`, `D24`) en lugar de la 4 y la 5. No se imprimen, pero quedan correctas si negocio muestra el bloque.
+3. El plazo (E10) pasa a `=ROUNDUP(C9/E9,0)` (D-47).
+3b. **Las celdas mapeadas las escribe el generador como valor**: plazo, saldos dolarizados y totales. Es el mismo criterio de la v07 (D-16): las fórmulas quedan para quien llene el formato a mano, y lo que firma el cliente es lo mismo que guarda el sistema.
+3c. Los números preimpresos de tarjeta (A15:A24) y de cuota (A57:A104) se vacían: el generador los escribe solo en las filas que existen, como en la v07.
 4. El encabezado B14 dice "Numero de Tarjeta", no "Numero de Cuenta".
 5. Fuera de la plantilla quedan el nombre del oficial (E4, que se mapea) y `=TODAY()` (C4, que pasa a ser la fecha de formalización almacenada).
-6. El pie (A107) conserva el contacto del área en el archivo que se carga al entorno. La copia que entra al repo lleva un marcador en lugar del correo.
+6. El pie (A107, en la v01 A112) conserva el contacto del área en el archivo que se carga al entorno. La copia que entra al repo lleva un marcador en lugar del correo.
+7. Sin metadatos de personas: autor, última modificación y ruta local del archivo (observación 7 de la v07).
+
+La plantilla la genera `spikes/plantilla/tools/crear_tc_v01.py` editando el XML del paquete, como la v07. Copia del repo (con marcador): `spikes/plantilla/ARP-TC_v01_borrador.xlsx`, SHA-256 `7228327f6e194fa2ec796a6d3bab4c45f3ec135512da698742db01d078bc8dd9`. Copia para el entorno (con el correo real, no versionada): `material/ARP-TC_v01_entorno.xlsx`, SHA-256 `d67cef49adcc7f9bf6e75699404b64657db53b0cecc8220716e36fb4e13169ba`. Comparadas en PDF (LibreOffice) con el original: mismas dos páginas, mismo salto, solo cambian las celdas de esta lista.
 
 ## 3. Decisiones (2026-11-28, decididas por el usuario)
 
@@ -42,7 +47,7 @@ Los préstamos no cambian: un número, una moneda, la v07 y las mismas reglas.
 | D-45 | **Congelamiento de cargos e intereses**: un indicador sí/no del arreglo TC que dice si los cargos y los intereses se congelan. En la app se llama **"Congela cargos e intereses"**, no "Congelamiento", para no confundirlo con el congelamiento del formato (`sanic_fechacongelamiento`). |
 | D-46 | **Calendario TC**: la primera cuota vence en la **fecha del primer pago**. Las siguientes vencen el **día de pago** de cada mes siguiente; si el mes no tiene ese día, el último día del mes. La segunda cuota vence **siempre en el mes siguiente** al del primer pago, aunque el día de pago de ese mismo mes todavía no haya llegado. Ejemplos: día 5 y primer pago el 10 de marzo dan 10/03, 05/04, 05/05…; día 5 y primer pago el 3 de marzo dan 03/03, 05/04, 05/05… (confirmado por el usuario, 9.3) |
 | D-47 | **Plazo TC calculado**: plazo = total adeudado en US$ ÷ cuota mensual, **redondeado siempre hacia arriba**. Nadie lo digita. La última cuota se achica al saldo que queda (misma regla R-04 que en préstamos). |
-| D-48 | **Detalle de pagos por tarjeta, tal cual el formato**: cuota en C$ = saldo en C$ ÷ plazo; cuota en US$ = saldo en US$ ÷ plazo; total en US$ = cuota en C$ ÷ tipo de cambio + cuota en US$. Es informativo: no genera cuotas ni pagos por tarjeta. |
+| D-48 | **El detalle de pagos por tarjeta queda oculto, como en el formato de negocio** (decidido por el usuario el 2026-11-28, al encontrarse que las filas 28 a 35 están ocultas). No se calcula, no se guarda y no se mapea. Si negocio lo muestra más adelante, se agregan las columnas de cuota por tarjeta (saldo ÷ plazo en cada moneda) sin migrar datos. |
 | D-49 | **Sin abono en TC**: el cliente paga a una cuenta fija y los oficiales ARP hacen la parte contable por detrás. Saldo inicial = total adeudado en US$, monto abonado = 0, saldo remanente = total. El seguimiento del pago (fecha y monto por cuota) es igual que en préstamos. |
 | D-50 | **Tipo de cambio digitado por el oficial**, propio de cada arreglo. Lo bloquea el congelamiento como cualquier dato del acuerdo. |
 | D-51 | **Una tarjeta, un solo arreglo Vigente a la vez.** D-43 baja de "número del arreglo" a "número de cada tarjeta". El número único entre productos también: una tarjeta no puede figurar como préstamo. |
@@ -71,9 +76,6 @@ Los préstamos no cambian: un número, una moneda, la v07 y las mismas reglas.
 | `sanic_saldocordobas` | Saldo en cordobas | decimal(2) [0..999999999.99] | Sí | No | Puede ser 0 |
 | `sanic_saldodolares` | Saldo en dolares | decimal(2) [0..999999999.99] | Sí | No | Puede ser 0. Una tarjeta con los dos saldos en 0 se rechaza |
 | `sanic_saldodolarizado` | Saldo dolarizado | decimal(2) | No | Sí | `round(C$ ÷ TC + US$, 2)` |
-| `sanic_cuotacordobas` | Cuota en cordobas | decimal(2) | No | Sí | `round(saldo C$ ÷ plazo, 2)` |
-| `sanic_cuotadolares` | Cuota en dolares | decimal(2) | No | Sí | `round(saldo US$ ÷ plazo, 2)` |
-| `sanic_cuotatotal` | Pago total en US$ | decimal(2) | No | Sí | `round(cuota C$ ÷ TC + cuota US$, 2)` |
 
 Sin clave alterna: la unicidad de la tarjeta depende del estado del arreglo, y eso lo valida un plugin (sección 5.3).
 
@@ -116,18 +118,14 @@ Sin clave alterna: la unicidad de la tarjeta depende del estado del arreglo, y e
 | `tipoCambio` | Valor simple | E12 |
 | `congelaCargos` (imprime SI o NO) | Valor simple | E8 |
 | `diaPago` | Valor simple | C10 |
-| `tarjeta.orden` | Bloque de tarjetas | A15, A30 |
-| `tarjeta.numero` | Bloque de tarjetas | B15, B30 |
+| `tarjeta.orden` | Bloque de tarjetas | A15 |
+| `tarjeta.numero` | Bloque de tarjetas | B15 |
 | `tarjeta.saldoCordobas` | Bloque de tarjetas | C15 |
 | `tarjeta.saldoDolares` | Bloque de tarjetas | D15 |
 | `tarjeta.saldoDolarizado` | Bloque de tarjetas | E15 |
-| `tarjeta.cuotaCordobas` | Bloque de tarjetas | C30 |
-| `tarjeta.cuotaDolares` | Bloque de tarjetas | D30 |
-| `tarjeta.cuotaTotal` | Bloque de tarjetas | E30 |
 | `total.saldoCordobas`, `total.saldoDolares`, `total.saldoDolarizado` | Total calculado | C25, D25, E25 |
-| `total.cuotaCordobas`, `total.cuotaDolares`, `total.cuotaTotal` | Total calculado | C40, D40, E40 |
 
-Los demás campos del formato TC usan las claves que ya existen: `fechaFormalizacion` (C4), `oficial` (E4), los datos del cliente, `tipo` (C8), `saldoInicial` (C9), `cuota` (E9), `plazo` (E10), `fechaInicio` (C11), `fechaFin` (E11), `cuentaDebitar` (E13), `comentarios` (C27) y las columnas del bloque de cuotas (fila 57). El formato TC no mapea `numeroArreglo` ni `montoAbonado` (ver 9.1).
+Los demás campos del formato TC usan las claves que ya existen: `fechaFormalizacion` (C4), `oficial` (E4), los datos del cliente, `tipo` (C8), `saldoInicial` (C9), `cuota` (E9), `plazo` (E10), `fechaInicio` (C11), `fechaFin` (E11), `cuentaDebitar` (E13), `comentarios` (C27) y las columnas del bloque de cuotas (fila 62 de la v01: A número, B fecha, C monto, D fecha de pago, E monto pagado; totales C110 y E110). El formato TC no mapea `numeroArreglo` ni `montoAbonado` (ver 9.1).
 
 ## 5. Reglas (plugins)
 
@@ -144,7 +142,7 @@ Los demás campos del formato TC usan las claves que ya existen: `fechaFormaliza
 1. **Create, Update y Delete solo en un arreglo TC en Borrador y sin congelar.** Congelado o Vigente se rechaza con el mensaje del arreglo congelado (`CARP-ARR-011`).
 2. Como máximo **10 por arreglo**. Dentro del mismo arreglo, una tarjeta no se repite.
 3. **Número único entre productos** (D-43 y D-51): si el número de la tarjeta ya figura como `sanic_numeroproducto` de un arreglo de Préstamo, se rechaza (`CARP-ARR-032` con el número de la tarjeta). Y al revés: el alta o el cambio de número de un Préstamo también se compara contra las tarjetas.
-4. **Post-operation**, síncrono y como SYSTEM: se recalculan el saldo dolarizado y las cuotas de cada tarjeta, los totales del arreglo, `sanic_saldoinicial`, el plazo (D-47, sin superar la capacidad: `CARP-ARR-003`) y el calendario. Si algo falla, se revierte todo (un arreglo sin calendario no existe).
+4. **Post-operation**, síncrono y como SYSTEM: se recalculan el saldo dolarizado de cada tarjeta, los totales del arreglo, `sanic_saldoinicial`, el plazo (D-47, sin superar la capacidad: `CARP-ARR-003`) y el calendario. Si algo falla, se revierte todo (un arreglo sin calendario no existe).
 5. Al borrar una tarjeta, las de orden mayor bajan un lugar. El formato queda sin huecos.
 
 ### 5.3 Formalizar, reabrir y generar
@@ -158,13 +156,13 @@ Los demás campos del formato TC usan las claves que ya existen: `fechaFormaliza
 ### 5.4 Publicación de la versión (2.8)
 
 - La regla de una sola Vigente pasa a ser **por producto** (D-53).
-- La validación de mapeos admite **dos bloques**: cuotas y tarjetas. Las columnas del bloque de tarjetas se agrupan por fila inicial, porque el bloque aparece dos veces (saldos en la fila 15 y detalle en la 30). Cada grupo tiene su `sanic_filasmaximas` (10).
+- La validación de mapeos admite **dos bloques**: cuotas y tarjetas. Cada uno con sus columnas en una misma fila inicial y su `sanic_filasmaximas` (10 en tarjetas). Las celdas ocultas siguen rechazándose: el detalle de pagos no se mapea.
 - Un mapeo de bloque de tarjetas en una versión de Préstamo se rechaza.
 - Una versión de Tarjeta que mapee `numeroArreglo` o `montoAbonado` se rechaza: en TC esos datos no existen (D-49, D-54).
 
 ## 6. Generador (`GeneradorFormato.cs`)
 
-- `ValidadorMapeo.Bloque` se generaliza a una lista de bloques: el de cuotas (uno) y el de tarjetas (uno o más grupos).
+- `ValidadorMapeo.Bloque` se generaliza: un bloque de cuotas (obligatorio) y uno de tarjetas (opcional, solo en una versión de Tarjeta).
 - `DatosArreglo` suma las tarjetas y los campos nuevos.
 - Los totales nuevos se calculan desde las tarjetas, igual que hoy los de las cuotas.
 - Las filas sobrantes de cada bloque se limpian, como ya pasa con las cuotas.
@@ -192,3 +190,4 @@ Los demás campos del formato TC usan las claves que ya existen: `fechaFormaliza
 | 9.2 | El formato TC no trae código de documento, como el F-NIC-0000052 de préstamos. ¿Se le asigna uno? | **No.** La plantilla queda como la entregó negocio. Los formatos son paramétricos: si más adelante calidad le pone código, viaja en la plantilla. El prefijo del nombre del archivo pasa a ser un dato de la versión (D-55) |
 | 9.3 | Con primer pago el 3 de marzo y día de pago 5, ¿la segunda cuota vence el 5 de marzo o el 5 de abril? | **El 5 de abril**: siempre el mes siguiente (D-46) |
 | 9.4 | Redondeo por tarjeta y totales | Redondear cada tarjeta a 2 decimales y sumar los redondeados (D-56, recomendación aplicada) |
+| 9.5 | El detalle de pagos (filas 28 a 35) está oculto en el formato de negocio. ¿Se muestra? | **No**, queda oculto (D-48). Se corrigen sus fórmulas igual |

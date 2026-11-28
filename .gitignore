@@ -33,3 +33,8 @@ __pycache__/
 
 # Permisos locales de Claude Code (propios de cada máquina)
 .claude/settings.local.json
+
+# Formato TC de negocio y su plantilla para el entorno: traen datos reales del área (repo público)
+material/Formulario de Arreglos de Pagos TC.xlsx
+material/ARP-TC_v01_entorno.xlsx
+material/~$*
