@@ -1203,14 +1203,6 @@ La reapertura de un arreglo Terminado sobre un registro inactivo dependía de V-
 | `CARP-ARR-030` | Este crédito ya tiene un arreglo vigente ({numero}). Anúlelo antes de formalizar otro. |
 | `CARP-ARR-031` | Este crédito ya tiene un arreglo vigente ({numero}). No se puede reabrir este arreglo mientras el crédito tenga otro vigente. |
 | `CARP-ARR-032` | El número {numero} ya está registrado como {producto} en otro arreglo. Revise el producto o el número. |
-| `CARP-TAR-001` | Las tarjetas solo se agregan a un arreglo de tarjeta. |
-| `CARP-TAR-002` | Las tarjetas de este arreglo no se pueden agregar, cambiar ni quitar: está congelado o cerrado. Si el formato no se ha firmado, desbloquéelo; si ya está vigente, solo la jefatura puede reabrirlo. |
-| `CARP-TAR-003` | Un arreglo admite hasta 10 tarjetas. |
-| `CARP-TAR-004` | La tarjeta {numero} ya está en este arreglo. |
-| `CARP-TAR-005` | La tarjeta tiene que tener saldo en córdobas o en dólares. |
-| `CARP-TAR-006` | Estas columnas de la tarjeta las gestiona el sistema y no se pueden modificar: {columnas}. |
-| `CARP-TAR-007` | Faltan datos de la tarjeta: {columnas}. |
-| `CARP-TAR-008` | La suma de los saldos de las tarjetas supera el máximo de un arreglo (999,999,999.99 dólares). |
 | `CARP-ARR-033` | El producto de un arreglo no se cambia. Descarte este borrador y registre uno nuevo con el producto correcto. |
 
 La clave K-02 es la última barrera ante dos formalizaciones simultáneas: la plataforma rechaza la segunda (412 en el Web API, spike 2) y el oficial reintenta. Esa rama no se prueba en unitarias sino en Dev (V-1 a V-7 más la prueba de humo de formalización concurrente).
@@ -1755,6 +1747,69 @@ Una respuesta enviada a una conversación Finalizada (por ejemplo, una cortesía
 
 ---
 
+
+### 2.12 Tarjetas del arreglo (1.2.0, `diseno/09-arreglo-tarjetas.md` §5.2)
+
+#### `TarjetaArregloStep` — Create, Update y Delete · PreOperation · síncrono · orden 10 · sin filtro · Update y Delete con pre-imagen `PreImagen` (`sanic_arregloid`, `sanic_nombre`, `sanic_orden`, `sanic_numerotarjeta`, `sanic_saldocordobas`, `sanic_saldodolares`, `sanic_saldodolarizado`)
+
+La regla vive en `Dominio/Tarjeta/ReglasDeTarjeta`. El sistema pasa sin validar (DC-03). Para una persona, gana el primero:
+
+1. **Update:** cambió `sanic_arregloid`, `sanic_orden`, `sanic_saldodolarizado` o `sanic_nombre` ⇒ `CARP-TAR-006`. Sin ningún cambio, pasa sin leer nada. **Create:** sin arreglo ⇒ `CARP-TAR-007`; orden, dolarizado o código con valor ⇒ `CARP-TAR-006`.
+2. **El arreglo** se lee con SYSTEM: el del `Target` en Create y el de la pre-imagen en Update y Delete.
+   - Si no existe o no es de Tarjeta ⇒ `CARP-TAR-001`.
+   - Si no está Activo o está congelado ⇒ `CARP-TAR-002`. Un Vigente reabierto se puede editar (§5.3).
+   - Un Delete cuyo arreglo ya no existe pasa: lo borra la cascada.
+3. **Datos de la tarjeta:**
+   - Faltan el número (normalizado como el número de producto) o los saldos efectivos ⇒ `CARP-TAR-007`, en ese orden.
+   - Los dos saldos en 0 ⇒ `CARP-TAR-005`.
+4. **Unicidad:**
+   - Create con 10 tarjetas ⇒ `CARP-TAR-003`.
+   - El número ya está en otra tarjeta del arreglo ⇒ `CARP-TAR-004`.
+   - Es el número de un préstamo ⇒ `CARP-ARR-032` (D-51). Al revés, `ProductosDelNumero` del alta y la edición de un préstamo también encuentra las tarjetas de otros arreglos.
+
+Escribe el número normalizado y el saldo dolarizado (`round(C$ ÷ TC + US$, 2)`). En Create escribe además el primer orden libre, el código `<arreglo>-T<NN>` y el `ownerid` del arreglo.
+
+#### `TarjetaRecalculoStep` — PostOperation · síncrono · con SYSTEM
+
+Se registra cuatro veces:
+
+- Create de la tarjeta.
+- Update de la tarjeta, con filtro `sanic_saldocordobas,sanic_saldodolares`.
+- Delete de la tarjeta, con pre-imagen `PreImagen` (`sanic_arregloid`). Estas tres, con orden 10.
+- Update del arreglo, con filtro `sanic_tipocambio,sanic_cuotamensual` y orden **5**, antes del calendario (S-22).
+
+Qué hace:
+
+1. Lee el arreglo, la capacidad de su versión y sus tarjetas.
+2. Aplica `RecalculoDeTarjetas`:
+   - renumera 1..n por el orden actual, así las de orden mayor bajan un lugar al borrar una;
+   - recalcula el dolarizado de cada tarjeta y los totales;
+   - `sanic_saldoinicial` es la suma de los dolarizados;
+   - el plazo es `ceil(saldo ÷ cuota)`, y vacío sin tarjetas;
+   - remanente y total a pagar son el saldo; el abono es 0;
+   - la fecha del último pago sale del calendario.
+3. Escribe solo lo que cambió. Escribir el arreglo dispara el calendario.
+
+Rechazos, que revierten todo:
+
+- Con tarjetas y sin tipo de cambio o sin cuota ⇒ `CARP-ARR-006`.
+- Saldo mayor que 999999999.99 ⇒ `CARP-TAR-008`.
+- Plazo mayor que 60 o que la capacidad ⇒ `CARP-ARR-003`.
+
+Un arreglo de Préstamo, o uno ya borrado, no se toca.
+
+| Código | Mensaje |
+|---|---|
+| `CARP-TAR-001` | Las tarjetas solo se agregan a un arreglo de tarjeta. |
+| `CARP-TAR-002` | Las tarjetas de este arreglo no se pueden agregar, cambiar ni quitar: está congelado o cerrado. Si el formato no se ha firmado, desbloquéelo; si ya está vigente, solo la jefatura puede reabrirlo. |
+| `CARP-TAR-003` | Un arreglo admite hasta 10 tarjetas. |
+| `CARP-TAR-004` | La tarjeta {numero} ya está en este arreglo. |
+| `CARP-TAR-005` | La tarjeta tiene que tener saldo en córdobas o en dólares. |
+| `CARP-TAR-006` | Estas columnas de la tarjeta las gestiona el sistema y no se pueden modificar: {columnas}. |
+| `CARP-TAR-007` | Faltan datos de la tarjeta: {columnas}. |
+| `CARP-TAR-008` | La suma de los saldos de las tarjetas supera el máximo de un arreglo (999,999,999.99 dólares). |
+
+
 ## 3. Máquinas de estado
 
 Los estados son `statecode`/`statuscode` del diccionario §3.2 (0.7). Las transiciones las impone el plugin (dicc. §3.2, D-30), no la plataforma. "Gesto" es lo que el usuario hace y cómo lo reconoce el servidor (DC-04, DC-05, DC-06).
@@ -2202,6 +2257,13 @@ Nombre del step: `STEP - CARP - <tabla> - <mensaje> - <etapa> - <clase>` (DC-23)
 | S-36 | `ConversacionCrearStep` | Create | `t_conversacion` | PreOperation | 10 | — | — |
 | S-37 | `RemitenteDelAreaStep` | Update | `email` | PreOperation | 20 (el usuario pidió 10; ver nota) | `from,directioncode,regardingobjectid` | — |
 | S-38 | `DocumentoFirmadoStep` | Update | `t_arreglo` | PreOperation | 20 (S-21 ya es el 10) | `sanic_documentofirmado,statecode,statuscode,sanic_fechacongelamiento` | — |
+| S-39 | `TarjetaArregloStep` | Create | `t_tarjetaarreglo` | PreOperation | 10 | — | — |
+| S-40 | `TarjetaArregloStep` | Update | `t_tarjetaarreglo` | PreOperation | 10 | — | 2.12 |
+| S-41 | `TarjetaArregloStep` | Delete | `t_tarjetaarreglo` | PreOperation | 10 | — | 2.12 |
+| S-42 | `TarjetaRecalculoStep` | Create | `t_tarjetaarreglo` | **PostOperation** | 10 | — | — |
+| S-43 | `TarjetaRecalculoStep` | Update | `t_tarjetaarreglo` | **PostOperation** | 10 | `sanic_saldocordobas,sanic_saldodolares` | — |
+| S-44 | `TarjetaRecalculoStep` | Delete | `t_tarjetaarreglo` | **PostOperation** | 10 | — | `sanic_arregloid` |
+| S-45 | `TarjetaRecalculoStep` | Update | `t_arreglo` | **PostOperation** | 5 (antes del calendario S-22) | `sanic_tipocambio,sanic_cuotamensual` | — |
 
 **S-38 (2026-11-03, pedido del usuario en la prueba guiada):** el documento firmado del arreglo (2.6, "Documento firmado"). Orden **20** porque S-21 ya ocupa el 10 de `Update` Pre sobre `t_arreglo` (BP-PP-060). Con filtro de atributos (a diferencia de S-21): solo despierta con la subida del archivo, el par Vigente (Formalizar) o el congelamiento en nulo (Desbloquear). Sin pre-imagen: lee una vez con SYSTEM solo cuando hay algo que decidir.
 
@@ -2219,6 +2281,9 @@ Pre-imágenes con sus columnas, resumidas (el playbook las copia de 2.2, 2.3, 2.
 | S-26 | `statecode`, `statuscode` (agregada el 2026-10-11), `sanic_nombre`, `sanic_estado`, `sanic_capacidad`, `sanic_huella`, `sanic_fechaaprobacion`, `sanic_aprobadoporid`, `sanic_producto`, `sanic_prefijoarchivo` (agregadas en 1.2.0) |
 | S-29 | `sanic_versionplantillaid`, `sanic_hoja`, `sanic_celda`, `sanic_tipo`, `sanic_campo`, `sanic_filasmaximas`, y desde el 2026-10-11 `statecode`, `statuscode` (D-40) y `sanic_nombre` (D-41): 9 columnas |
 | S-30 | `sanic_versionplantillaid` |
+| S-40 | `sanic_arregloid`, `sanic_nombre`, `sanic_orden`, `sanic_numerotarjeta`, `sanic_saldocordobas`, `sanic_saldodolares`, `sanic_saldodolarizado` |
+| S-41 | `sanic_arregloid`, `sanic_nombre`, `sanic_orden`, `sanic_numerotarjeta`, `sanic_saldocordobas`, `sanic_saldodolares`, `sanic_saldodolarizado` |
+| S-44 | `sanic_arregloid` |
 
 Orden de ejecución por (mensaje, tabla), para verificar BP-PP-060: `t_conversacion` Create Pre: 5, 10 (el 10 es S-36, 2026-10-11); Update Pre: 5, 10, 20. `t_arreglo` Create Pre: 5, 10; Post: 10. `t_arreglo` Update Pre: 5, 10, 20 (el 20 es S-38, 2026-11-03); Post: 10. `t_cuota` Update Pre: 5, 10; Post: 20. `t_cliente` Create Pre: 5, 10; Update Pre: 5, 10. `t_versionplantilla` Create Pre: 5, 10; Update Pre: 5, 10, 20 (el 20 es S-27, 2026-10-11). `t_mapeocelda` Create Pre: 5, 10; Update Pre: 5, 10. `email` Create Pre: 10, 20; Create Post async: 10; Update Pre: 10, 20 (el 20 es S-37, 2026-10-19: el 10 es S-33); Update Post async: 10. El de propietario (5) corre antes que el de reglas (10) para que ninguna regla vea un propietario ajeno.
 

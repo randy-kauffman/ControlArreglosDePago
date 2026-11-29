@@ -76,6 +76,11 @@ namespace Sanic.Carp.Plugins.Datos
                 var producto = arreglo.GetAttributeValue<OptionSetValue>("sanic_producto");
                 if (producto != null && !productos.Contains(producto.Value)) productos.Add(producto.Value);
             }
+            // diseno/09 D-51: el número también puede ser el de una tarjeta de otro arreglo (que es de Tarjeta).
+            var tarjetas = new QueryExpression(TablasDelArea.TarjetaDelArreglo) { ColumnSet = new ColumnSet("sanic_arregloid") };
+            tarjetas.Criteria.AddCondition("sanic_numerotarjeta", ConditionOperator.Equal, numeroProducto);
+            tarjetas.Criteria.AddCondition("sanic_arregloid", ConditionOperator.NotEqual, excluirId);
+            if (AyudaDeConsultas.Existe(_servicio, tarjetas) && !productos.Contains((int)ProductoCrediticio.Tarjeta)) productos.Add((int)ProductoCrediticio.Tarjeta);
             return productos;
         }
 

@@ -112,7 +112,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Steps
             Assert.Equal(new[] { 5, 10 }, filas.Where(f => f.Mensaje == "Create" && f.Etapa == 20).Select(f => f.Orden).OrderBy(o => o).ToArray());
             Assert.Equal(new[] { 10 }, filas.Where(f => f.Mensaje == "Create" && f.Etapa == 40).Select(f => f.Orden).ToArray());
             Assert.Equal(new[] { 5, 10, 20 }, filas.Where(f => f.Mensaje == "Update" && f.Etapa == 20).Select(f => f.Orden).OrderBy(o => o).ToArray());   // 20 = S-38 (documento firmado, 2026-11-03)
-            Assert.Equal(new[] { 10 }, filas.Where(f => f.Mensaje == "Update" && f.Etapa == 40).Select(f => f.Orden).ToArray());
+            Assert.Equal(new[] { 5, 10 }, filas.Where(f => f.Mensaje == "Update" && f.Etapa == 40).Select(f => f.Orden).OrderBy(o => o).ToArray());   // 5 = S-45 (recálculo TC, 1.2.0), antes del calendario
         }
 
         [Fact]

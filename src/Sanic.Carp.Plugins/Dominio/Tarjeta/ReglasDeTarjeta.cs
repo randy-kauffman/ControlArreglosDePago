@@ -18,9 +18,12 @@ namespace Sanic.Carp.Plugins.Dominio.Tarjeta
         /// <summary>Activo (Borrador o Vigente) y sin congelar: un Vigente reabierto también (diseno/09 5.3).</summary>
         public bool Editable { get; }
         public decimal? TipoCambio { get; }
+        /// <summary>El <c>ownerid</c> del arreglo: la tarjeta nace con el mismo (diseno/09 4.1).</summary>
+        public ReferenciaDeEntidad Propietario { get; }
 
-        public ArregloDeLaTarjeta(Guid id, string nombre, bool esTarjeta, bool editable, decimal? tipoCambio)
+        public ArregloDeLaTarjeta(Guid id, string nombre, bool esTarjeta, bool editable, decimal? tipoCambio, ReferenciaDeEntidad propietario = null)
         {
+            Propietario = propietario;
             Id = id;
             Nombre = nombre;
             EsTarjeta = esTarjeta;
@@ -177,6 +180,7 @@ namespace Sanic.Carp.Plugins.Dominio.Tarjeta
                 var orden = Enumerable.Range(1, MaximoPorArreglo).First(n => !usados.Contains(n));
                 escribir[ColOrden] = orden;
                 escribir[ColNombre] = NombreDeTarjeta(arreglo.Nombre, orden);
+                if (arreglo.Propietario != null) escribir["ownerid"] = arreglo.Propietario;
             }
             return ResultadoDeEvaluacion.Permitir(escribir);
         }

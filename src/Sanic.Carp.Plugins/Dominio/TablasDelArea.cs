@@ -18,6 +18,9 @@ namespace Sanic.Carp.Plugins.Dominio
         public const string MapeoDeCelda = Columnas.TablaMapeoDeCelda;
         public const string GeneracionDeFormato = "sanic_carp_tbl_generacionformato";
 
+        /// <summary>Las tarjetas de un arreglo de tarjeta (1.2.0, diseno/09 4.1). No está entre las siete del propietario: hereda el del arreglo (TarjetaArregloStep).</summary>
+        public const string TarjetaDelArreglo = "sanic_carp_tbl_tarjetaarreglo";
+
         /// <summary>La tabla estándar <c>email</c> (no es propia del área, pero tiene steps: 2.9 a 2.11).</summary>
         public const string Correo = Columnas.TablaEmail;
 

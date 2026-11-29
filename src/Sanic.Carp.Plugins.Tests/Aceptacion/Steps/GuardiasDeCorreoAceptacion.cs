@@ -75,10 +75,10 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Steps
             // VERDE A PROPÓSITO: 38 registros (36 + S-37 + S-38, documento firmado, 2026-11-03) sobre 22 clases. Una fila que se pierda al editar el documento, o un número repetido, lo delata.
             var filas = DocumentoDeSteps.Filas();
 
-            Assert.Equal(38, filas.Count);
-            Assert.Equal(Enumerable.Range(1, 38).Select(n => "S-" + n.ToString("D2", System.Globalization.CultureInfo.InvariantCulture)).ToArray(),
+            Assert.Equal(45, filas.Count);   // + S-39 a S-45 (tarjetas, 1.2.0)
+            Assert.Equal(Enumerable.Range(1, 45).Select(n => "S-" + n.ToString("D2", System.Globalization.CultureInfo.InvariantCulture)).ToArray(),
                 filas.Select(f => f.Numero).OrderBy(n => n, StringComparer.Ordinal).ToArray());
-            Assert.Equal(22, filas.Select(f => f.Clase).Distinct(StringComparer.Ordinal).Count());
+            Assert.Equal(24, filas.Select(f => f.Clase).Distinct(StringComparer.Ordinal).Count());
         }
 
         [Fact]
