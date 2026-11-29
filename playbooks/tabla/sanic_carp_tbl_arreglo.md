@@ -542,6 +542,86 @@ Advertencias: el idioma base del entorno de desarrollo es 1033. Las etiquetas so
       "requerida": false,
       "protegida": false,
       "auditoria": true
+    },
+    {
+      "nombre": "sanic_tipocambio",
+      "displayname": {
+        "1033": "Tipo de cambio",
+        "3082": "Tipo de cambio"
+      },
+      "descripcion": "Córdobas por dólar que digita el oficial para un arreglo de tarjeta. Con él se dolarizan los saldos en córdobas de cada tarjeta. Como dato del acuerdo, la bloquea el congelamiento.",
+      "tipo": "decimal",
+      "precision": 4,
+      "minimo": 0.0001,
+      "maximo": 9999.9999,
+      "requerida": false,
+      "protegida": false,
+      "auditoria": false
+    },
+    {
+      "nombre": "sanic_congelacargos",
+      "displayname": {
+        "1033": "Congela cargos e intereses",
+        "3082": "Congela cargos e intereses"
+      },
+      "descripcion": "Indica si el arreglo de tarjeta congela los cargos y los intereses. Se imprime SI o NO en el formato.",
+      "tipo": "sino",
+      "etiqueta_si": {
+        "1033": "Si",
+        "3082": "Si"
+      },
+      "etiqueta_no": {
+        "1033": "No",
+        "3082": "No"
+      },
+      "defecto": false,
+      "requerida": false,
+      "protegida": false,
+      "auditoria": false
+    },
+    {
+      "nombre": "sanic_diapago",
+      "displayname": {
+        "1033": "Dia de pago",
+        "3082": "Dia de pago"
+      },
+      "descripcion": "Día del mes en que el cliente paga un arreglo de tarjeta. La segunda cuota y las siguientes vencen ese día, siempre desde el mes siguiente al primer pago.",
+      "tipo": "entero",
+      "minimo": 1,
+      "maximo": 31,
+      "requerida": false,
+      "protegida": false,
+      "auditoria": false
+    },
+    {
+      "nombre": "sanic_totalcordobas",
+      "displayname": {
+        "1033": "Total saldos en cordobas",
+        "3082": "Total saldos en cordobas"
+      },
+      "descripcion": "Suma de los saldos en córdobas de las tarjetas del arreglo. La calcula el sistema.",
+      "tipo": "decimal",
+      "precision": 2,
+      "minimo": 0,
+      "maximo": 999999999.99,
+      "requerida": false,
+      "protegida": false,
+      "auditoria": false
+    },
+    {
+      "nombre": "sanic_totaldolares",
+      "displayname": {
+        "1033": "Total saldos en dolares",
+        "3082": "Total saldos en dolares"
+      },
+      "descripcion": "Suma de los saldos en dólares de las tarjetas del arreglo. La calcula el sistema.",
+      "tipo": "decimal",
+      "precision": 2,
+      "minimo": 0,
+      "maximo": 999999999.99,
+      "requerida": false,
+      "protegida": false,
+      "auditoria": false
     }
   ]
 }
@@ -549,7 +629,7 @@ Advertencias: el idioma base del entorno de desarrollo es 1033. Las etiquetas so
 
 ### Conteo de columnas
 
-El diccionario (§4.3) lista 34 columnas propias que no son lookup, la primaria incluida, y 8 lookups. Este playbook declara **34**: la primaria más 33 en `columnas[]` (la 34.ª, `sanic_documentofirmado`, se agregó el 2026-11-03). Los lookups no están: nacen con su relación (ver «Fuera de alcance»).
+El diccionario (§4.3) lista 34 columnas propias que no son lookup, la primaria incluida, y 8 lookups. Este playbook declara **39**: la primaria más 38 en `columnas[]` (la 34.ª, `sanic_documentofirmado`, se agregó el 2026-11-03; las 35.ª a 39.ª, de arreglo de tarjeta, el 2026-11-28, `diseno/09-arreglo-tarjetas.md` §4.2). Los lookups no están: nacen con su relación (ver «Fuera de alcance»).
 
 ### Viene del diseño (no lo decide este playbook)
 
@@ -625,14 +705,14 @@ Los valores esperados salen del bloque de la sección 2; la primaria cuenta como
 |---|---|---|
 | 1 | `GET EntityDefinitions(LogicalName='sanic_carp_tbl_arreglo')` | 200 · `OwnershipType = UserOwned` · `HasNotes = false` · `HasActivities = false` · `IsAuditEnabled = true` · `IsManaged = false` · `IsCustomEntity = true` · `PrimaryNameAttribute = sanic_nombre` |
 | 2 | Nombre, plural y descripción de la tabla | nombre «Arreglo» y plural «Arreglos», cada uno con una etiqueta en 1033 y otra en 3082 y ninguna en otro idioma; descripción como en la sección 2 |
-| 3 | Cada columna, con la tabla de abajo: tipo, requerida, protegida, auditoría, nombre visible (una etiqueta en 1033 y otra en 3082, iguales), descripción y lo propio del tipo | las 34 filas de la tabla de abajo |
-| 4 | Ninguna columna propia de más, salvo lookups | solo las 34 de la tabla de abajo; lookups que nacerán con sus relaciones: `sanic_clienteid`, `sanic_conversacionid`, `sanic_versionplantillaid`, `sanic_oficialid`, `sanic_formalizadoporid`, `sanic_descartadoporid`, `sanic_anuladoporid`, `sanic_reabiertoporid` |
+| 3 | Cada columna, con la tabla de abajo: tipo, requerida, protegida, auditoría, nombre visible (una etiqueta en 1033 y otra en 3082, iguales), descripción y lo propio del tipo | las 39 filas de la tabla de abajo |
+| 4 | Ninguna columna propia de más, salvo lookups | solo las 39 de la tabla de abajo; lookups que nacerán con sus relaciones: `sanic_clienteid`, `sanic_conversacionid`, `sanic_versionplantillaid`, `sanic_oficialid`, `sanic_formalizadoporid`, `sanic_descartadoporid`, `sanic_anuladoporid`, `sanic_reabiertoporid` |
 | 5 | Pertenece a la solución de la sección 1 (tipo de componente 1) | exactamente una fila en `solutioncomponents` |
 | 6 | Segunda ejecución de `tabla.py` sin `--solo-verificar` | estado `ya_existia`, código de salida 0, no cambia nada |
 | 7 | Motivos de estado: `statecode` tiene exactamente los estados 0 y 1; `statuscode` tiene exactamente estos motivos, cada uno con una etiqueta en 1033 y otra en 3082 | 1 = «Borrador» (estado 0, defecto); 159460001 = «Vigente» (estado 0, agregado); 2 = «Terminado» (estado 1, defecto); 159460002 = «Anulado» (estado 1, agregado); 159460003 = «Descartado» (estado 1, agregado); ninguno más |
 | 8 | Muestra real: `muestra_tabla.py --guardar` (exporta la solución y compara contra el XML) | XML exportado en `playbooks/tabla/muestras/`, con las columnas, su tipo, requerida y etiquetas por idioma. Las columnas `decimal`, los motivos de estado figuran como «sin comparar» hasta que una muestra real fije la comparación (lo dice la herramienta); mientras tanto el playbook no sale `OK` en ese punto. |
 
-Columnas (34, la primaria incluida):
+Columnas (39, la primaria incluida):
 
 | # | Nombre lógico | Nombre visible | Tipo en la plataforma y lo propio | Requerida | Protegida | Auditada |
 |---|---|---|---|---|---|---|
@@ -670,6 +750,11 @@ Columnas (34, la primaria incluida):
 | 31 | `sanic_fechareapertura` | Fecha de reapertura | DateTimeType · Format DateAndTime · DateTimeBehavior UserLocal | No | No | Sí |
 | 32 | `sanic_cantidadreaperturas` | Cantidad de reaperturas | IntegerType · MinValue 0 · MaxValue 999 | Sí | No | Sí |
 | 33 | `sanic_fechatermino` | Fecha de termino | DateTimeType · Format DateAndTime · DateTimeBehavior UserLocal | No | No | Sí |
+| 34 | `sanic_tipocambio` | Tipo de cambio | DecimalType · Precision 4 · MinValue 0.0001 · MaxValue 9999.9999 | No | No | No |
+| 35 | `sanic_congelacargos` | Congela cargos e intereses | BooleanType · Si / No · defecto No | No | No | No |
+| 36 | `sanic_diapago` | Dia de pago | IntegerType · MinValue 1 · MaxValue 31 | No | No | No |
+| 37 | `sanic_totalcordobas` | Total saldos en cordobas | DecimalType · Precision 2 · MinValue 0 · MaxValue 999999999.99 | No | No | No |
+| 38 | `sanic_totaldolares` | Total saldos en dolares | DecimalType · Precision 2 · MinValue 0 · MaxValue 999999999.99 | No | No | No |
 
 ## 6. Si ya existe
 
@@ -689,6 +774,18 @@ python3 herramientas/construir/muestra_tabla.py playbooks/tabla/sanic_carp_tbl_a
 **Resultado (2026-11-04, Dev):** ensayado primero en la tabla descartable `sanic_carp_tbl_zzarchivo` (`playbooks/tabla/ensayos/sanic_carp_tbl_zzarchivo.md`, **sigue en Dev: la borra el usuario**): la plataforma acepta archivo + `IsSecured = true` + `IsAuditEnabled = true` (`CanBeSecuredForRead/Create/Update` en `true`); en la tabla real `--agregar-columnas` la creó (`ya_existia` después) y `muestra_tabla.py --guardar` coincide; la columna `sanic_documentofirmado_name` aparece sola y es solo lectura. Lo que sigue es el texto original de lo que había por verificar.
 
 **Por verificar la primera vez** (no se construyó nada todavía): (1) la combinación archivo + `IsSecured = true` + `IsAuditEnabled = true` no se ensayó con esta herramienta (Learn dice que una columna de archivo se puede asegurar pero no enmascarar; la plataforma decide con `CanBeSecuredForCreate/Read/Update`). Antes de tocar Dev se ensaya agregando una columna igual a una tabla descartable (`playbooks/tabla/ensayos/`, tablas `zz`), como se hizo con el texto protegido el 2026-09-21. Si la plataforma rechaza la seguridad por columna sobre un archivo, se informa: queda la columna sin proteger, el aislamiento por unidad de negocio y la auditoría, y se decide con el usuario (H-33 de `diseno/03`). (2) La plataforma crea sola la columna `sanic_documentofirmado_name` (solo lectura), que el playbook no declara. (3) La herramienta de la muestra debe aceptar la columna de archivo con `IsSecured`; si la compara distinto, se anota aquí.
+
+### Columnas agregadas en 1.2.0: arreglo de tarjeta (2026-11-28)
+
+Las 5 columnas de `diseno/09-arreglo-tarjetas.md` §4.2 (`sanic_tipocambio`, `sanic_congelacargos`, `sanic_diapago`, `sanic_totalcordobas`, `sanic_totaldolares`) se agregan a la tabla que ya existe, igual que `sanic_documentofirmado`:
+
+```
+python3 herramientas/construir/tabla.py playbooks/tabla/sanic_carp_tbl_arreglo.md --solo-verificar     # difiere: faltan las 5 columnas
+python3 herramientas/construir/tabla.py playbooks/tabla/sanic_carp_tbl_arreglo.md --agregar-columnas
+python3 herramientas/construir/tabla.py playbooks/tabla/sanic_carp_tbl_arreglo.md --solo-verificar     # ya_existia
+```
+
+Ninguna es requerida en la plataforma: valen solo para un arreglo de Tarjeta y el plugin las exige según el producto (`09` §5.1). Por la misma razón, las columnas requeridas que un arreglo TC deja vacías o calcula el sistema (`sanic_numeroproducto`, `sanic_saldoinicial`, `sanic_montoabonado`, `sanic_plazo`, etc.) **no cambian de requerida**: en el servidor la obligatoriedad la valida el plugin (`CARP-ARR-006`) y en el formulario un requerido deshabilitado o fuera del formulario no bloquea el guardado (`playbooks/formulario/arreglo.md`); el formulario TC es del lote 4. `sanic_saldodolarizado` vive en la tarjeta, no acá.
 
 ## 7. Reversa
 

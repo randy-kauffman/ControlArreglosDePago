@@ -122,6 +122,32 @@ Advertencias: el idioma base del entorno de desarrollo es 1033. Los nombres visi
       "requerida": false,
       "protegida": false,
       "auditoria": true
+    },
+    {
+      "nombre": "sanic_producto",
+      "displayname": {
+        "1033": "Producto crediticio",
+        "3082": "Producto crediticio"
+      },
+      "descripcion": "Producto de los arreglos que usan esta versión: préstamo o tarjeta. Hay una sola versión vigente por producto. No cambia fuera de Borrador.",
+      "tipo": "choice",
+      "choice": "sanic_carp_ch_productocrediticio",
+      "requerida": true,
+      "protegida": false,
+      "auditoria": true
+    },
+    {
+      "nombre": "sanic_prefijoarchivo",
+      "displayname": {
+        "1033": "Prefijo del archivo",
+        "3082": "Prefijo del archivo"
+      },
+      "descripcion": "Texto que antecede al código del arreglo en el nombre del archivo generado, por ejemplo F-NIC-0000052. Vacío: el archivo se llama solo con el código del arreglo. No cambia fuera de Borrador.",
+      "tipo": "texto",
+      "largo": 50,
+      "requerida": false,
+      "protegida": false,
+      "auditoria": true
     }
   ]
 }
@@ -129,7 +155,7 @@ Advertencias: el idioma base del entorno de desarrollo es 1033. Los nombres visi
 
 ### Cuenta de columnas
 
-El diccionario (§4.5) trae **6 columnas propias no-lookup** de la tabla: la primaria `sanic_nombre` y 5 más. El bloque trae exactamente esas: la primaria en `primaria` y las 5 restantes en `columnas[]`, en el orden del diccionario. El diccionario trae además **1 lookup**, `sanic_aprobadoporid`, que no va aquí (ver sección 8).
+El diccionario (§4.5) trae **6 columnas propias no-lookup** de la tabla: la primaria `sanic_nombre` y 5 más. El bloque trae esas: la primaria en `primaria` y las 5 restantes en `columnas[]`, en el orden del diccionario; más 2 de la versión 1.2.0 al final, `sanic_producto` y `sanic_prefijoarchivo` (`diseno/09-arreglo-tarjetas.md` §4.4, D-53 y D-55): **8** en total. El diccionario trae además **1 lookup**, `sanic_aprobadoporid`, que no va aquí (ver sección 8).
 
 ### Decisiones que este playbook toma
 
@@ -194,7 +220,9 @@ python3 herramientas/construir/muestra_tabla.py playbooks/tabla/sanic_carp_tbl_v
 | 6 | `sanic_capacidad` | entero · mínimo 1 · máximo 60 · requerida · no protegida · `IsAuditEnabled = true` · `Capacidad de cuotas` |
 | 7 | `sanic_estado` | choice global `sanic_carp_ch_estadoversionplantilla` · requerida · no protegida · `IsAuditEnabled = true` · `Estado de la version` |
 | 8 | `sanic_fechaaprobacion` | fecha y hora, comportamiento Usuario local · no requerida · no protegida · `IsAuditEnabled = true` · `Fecha de aprobacion` |
-| 9 | Ninguna columna propia de más, salvo lookups | además de las 6 columnas anteriores (primaria incluida), solo puede existir `sanic_aprobadoporid` (lookup, de su relación REL-17) |
+| 8a | `sanic_producto` (1.2.0) | choice global `sanic_carp_ch_productocrediticio` · requerida · no protegida · `IsAuditEnabled = true` · `Producto crediticio` |
+| 8b | `sanic_prefijoarchivo` (1.2.0) | texto · largo 50 · no requerida · no protegida · `IsAuditEnabled = true` · `Prefijo del archivo` |
+| 9 | Ninguna columna propia de más, salvo lookups | además de las 8 columnas anteriores (primaria incluida), solo puede existir `sanic_aprobadoporid` (lookup, de su relación REL-17) |
 | 10 | Pertenece a la solución de la sección 1 (tipo de componente 1) | exactamente una fila en `solutioncomponents` |
 | 11 | Motivos de estado | como `motivos_estado` es `null`: `statuscode` tiene exactamente el valor 1 (estado 0) y el 2 (estado 1); `statecode` conserva exactamente los estados 0 y 1 |
 | 12 | Segunda ejecución de `tabla.py` sin `--solo-verificar` | estado `ya_existia`, código de salida 0, no cambia nada |
@@ -203,6 +231,17 @@ python3 herramientas/construir/muestra_tabla.py playbooks/tabla/sanic_carp_tbl_v
 ## 6. Si ya existe
 
 Se hacen todas las comprobaciones de la sección 5 (1 a 11). Si todas pasan: `ya_existia`. Si alguna no: `difiere`, con la diferencia exacta, **sin tocar nada**.
+
+### Columnas agregadas en 1.2.0 (2026-11-28)
+
+`sanic_producto` y `sanic_prefijoarchivo` se agregan a la tabla que ya existe con `--agregar-columnas`, que nunca cambia ni borra una columna existente:
+
+```
+python3 herramientas/construir/tabla.py playbooks/tabla/sanic_carp_tbl_versionplantilla.md --solo-verificar     # difiere: faltan las 2
+python3 herramientas/construir/tabla.py playbooks/tabla/sanic_carp_tbl_versionplantilla.md --agregar-columnas
+```
+
+Las filas que ya existen (la v07 en Dev) quedan con `sanic_producto` vacío: "requerida" en la plataforma no rellena datos. La v07 se marca Préstamo con prefijo `F-NIC-0000052` en un paso de datos aparte (`09` §8). La inmutabilidad fuera de Borrador de las dos columnas es del plugin (lote 3).
 
 ## 7. Reversa
 

@@ -6,11 +6,22 @@ Formato de playbook: `power-platform-especificar` §3 (común, con Identidad
 como bloque ```json```) y `references/choice-global.md` (del tipo).
 
 Uso:
-    python3 herramientas/construir/choice_global.py <ruta playbook> [--solo-verificar]
+    python3 herramientas/construir/choice_global.py <ruta playbook> [--solo-verificar] [--corregir-nombres] [--agregar-opciones]
 
 Con `--solo-verificar` no crea nada: solo corre, contra el entorno, las
 mismas comprobaciones que corre después de crear y que corre para decidir si
 "ya existía" (una sola función de verificación para los tres caminos).
+
+`--agregar-opciones` (diseno/09-arreglo-tarjetas.md, lote 2, 2026-11-28) agrega a un
+choice que ya existe las opciones que el playbook declara AL FINAL y el entorno
+no tiene, con `InsertOptionValue` (valor, etiqueta en cada idioma, descripción y
+solución), las pone en el orden del playbook con `OrderOption` y publica. Solo
+si esa es la ÚNICA diferencia: las opciones que el entorno ya tiene coinciden
+una por una, en orden. Ensayo en Dev del 2026-11-28: `InsertOptionValue` dejó la
+opción nueva PRIMERA en la lista, por eso siempre se reordena. Con el mismo flag,
+si lo único que difiere es el orden (mismas opciones, idénticas), solo se
+reordena: es el estado que deja una corrida cortada entre insertar y reordenar.
+Nunca cambia el contenido de una opción ni la borra.
 
 Salida: texto legible por stdout y, en la última línea, un JSON de una línea
 con `estado` (creado | ya_existia | difiere | bloqueado | error), `componente`
@@ -260,7 +271,7 @@ def _verificar(dv, datos, identidad, solution_id):
     ruta_choice = f"GlobalOptionSetDefinitions(Name='{datos['nombre']}')"
     est, cuerpo, _ = dv.call("GET", ruta_choice)
     if est == 404:
-        return {"existe": False, "diffs": None, "metadata_id": None}
+        return {"existe": False, "diffs": None, "metadata_id": None, "cuerpo": None}
     if est != 200:
         raise ErrorEntorno(f"{C_CHOICE} devolvió HTTP {est} (ni 200 ni 404): {cuerpo}")
     _exigir_forma_choice(cuerpo)
@@ -279,7 +290,7 @@ def _verificar(dv, datos, identidad, solution_id):
         # choice no pertenece (o pertenece más de una vez) a la solución.
         diffs = diffs + [f"pertenencia a la solución: {len(filas_sc)} filas en solutioncomponents, se esperaba 1"]
 
-    return {"existe": True, "diffs": diffs, "metadata_id": metadata_id}
+    return {"existe": True, "diffs": diffs, "metadata_id": metadata_id, "cuerpo": cuerpo}
 
 
 # ---------------------------------------------------------------------------
@@ -333,7 +344,63 @@ def corregir_nombres(dv, datos, identidad, metadata_id, cambia_nombre, opciones)
     return None if est == 204 else f"se cambiaron los nombres pero falló publicar: HTTP {est} {resp}"
 
 
-def _contra_entorno(dv, datos, identidad, solo_verificar, componente, corregir=False):
+def _opciones_que_faltan(datos, diffs):
+    """Lo único que `--agregar-opciones` acepta reparar: que la ÚNICA diferencia sea que el entorno tiene MENOS opciones
+    (y las que tiene coinciden, en orden, con las primeras del playbook: si no, habría otra diferencia). Devuelve las que
+    faltan, o `None`."""
+    if len(diffs) != 1:
+        return None
+    m = re.fullmatch(r"cantidad de opciones: entorno=(\d+) playbook=(\d+)", diffs[0])
+    if not m or int(m.group(1)) >= int(m.group(2)):
+        return None
+    return datos["opciones"][int(m.group(1)):]
+
+
+def agregar_opciones(dv, datos, identidad, opciones):
+    """Una `InsertOptionValue` por opción, en orden, y un `PublishXml`. La plataforma tiene que devolver el mismo valor que
+    se pidió (`NewOptionValue`). Devuelve `None` o el problema, con las que ya se agregaron."""
+    solucion, idiomas = identidad["solucion"], identidad["idiomas"]
+    hechas = []
+    for op in opciones:
+        cuerpo = {"OptionSetName": datos["nombre"], "Value": op["valor"], "Label": etiqueta_web_api(op["etiqueta"], idiomas),
+                  "Description": etiqueta_uniforme(op.get("descripcion") or "", idiomas), "SolutionUniqueName": solucion}
+        est, resp, _ = escribir_metadatos(dv, "POST", "InsertOptionValue", cuerpo)
+        ya = f"; ya se agregaron: {', '.join(hechas) or 'ninguna'}. Se puede volver a correr con --agregar-opciones"
+        if est != 200:
+            return f"falló agregar la opción {op['valor']}: HTTP {est} {resp}{ya}"
+        if not isinstance(resp, dict) or resp.get("NewOptionValue") != op["valor"]:
+            return f"la plataforma agregó la opción {op['valor']} con otro valor (NewOptionValue={resp.get('NewOptionValue') if isinstance(resp, dict) else resp!r}){ya}"
+        hechas.append(str(op["valor"]))
+    problema = reordenar_y_publicar(dv, datos, identidad)
+    return problema and f"se agregaron las opciones ({', '.join(hechas)}) pero {problema}"
+
+
+def _solo_difiere_el_orden(cuerpo, datos, identidad, diffs):
+    """True si el entorno tiene exactamente las mismas opciones que el playbook, idénticas, pero en otro orden, y no hay
+    ninguna otra diferencia (ni de pertenencia)."""
+    if not diffs or any(d.startswith("pertenencia") for d in diffs):
+        return False
+    entorno = cuerpo.get("Options") or []
+    por_valor = {op.get("Value"): op for op in entorno}
+    valores = [op["valor"] for op in datos["opciones"]]
+    if len(entorno) != len(valores) or set(por_valor) != set(valores):
+        return False
+    reordenado = dict(cuerpo, Options=[por_valor[v] for v in valores])
+    return comparar_contra_playbook(reordenado, datos, identidad) == []
+
+
+def reordenar_y_publicar(dv, datos, identidad):
+    """`OrderOption` con los valores en el orden del playbook, y `PublishXml`. Devuelve `None` o el problema."""
+    cuerpo = {"OptionSetName": datos["nombre"], "Values": [op["valor"] for op in datos["opciones"]], "SolutionUniqueName": identidad["solucion"]}
+    est, resp, _ = escribir_metadatos(dv, "POST", "OrderOption", cuerpo)
+    if est != 204:
+        return f"falló reordenar las opciones (OrderOption): HTTP {est} {resp}"
+    xml = f"<importexportxml><optionsets><optionset>{datos['nombre']}</optionset></optionsets></importexportxml>"
+    est, resp, _ = escribir_metadatos(dv, "POST", "PublishXml", {"ParameterXml": xml})
+    return None if est == 204 else f"falló publicar: HTTP {est} {resp}"
+
+
+def _contra_entorno(dv, datos, identidad, solo_verificar, componente, corregir=False, agregar=False):
     solucion = identidad["solucion"]
     solution_id = comprobar_solucion_e_idioma(dv, identidad)
 
@@ -350,6 +417,29 @@ def _contra_entorno(dv, datos, identidad, solo_verificar, componente, corregir=F
                 cuantos = int(nombres[0]) + len(nombres[1])
                 return "ya_existia", componente, (f"MetadataId {estado_actual['metadata_id']}; el choice existía y solo diferían nombres visibles; se corrigieron {cuantos} "
                                                   f"y ahora coincide en todo; pertenece a '{solucion}'")
+
+    if estado_actual["existe"] and agregar and not solo_verificar and _solo_difiere_el_orden(estado_actual["cuerpo"], datos, identidad, estado_actual["diffs"]):
+        problema = reordenar_y_publicar(dv, datos, identidad)
+        if problema:
+            return "error", componente, problema
+        estado_actual = _verificar(dv, datos, identidad, solution_id)
+        if estado_actual["diffs"]:
+            return "error", componente, f"se reordenaron las opciones pero no coincide con el playbook al releer: {'; '.join(estado_actual['diffs'])}"
+        return "ya_existia", componente, (f"MetadataId {estado_actual['metadata_id']}; el choice existía y solo difería el orden de las opciones; "
+                                          f"se reordenaron y ahora coincide en todo; pertenece a '{solucion}'")
+
+    if estado_actual["existe"] and agregar and not solo_verificar:
+        faltan = _opciones_que_faltan(datos, estado_actual["diffs"])
+        if faltan:
+            problema = agregar_opciones(dv, datos, identidad, faltan)
+            if problema:
+                return "error", componente, problema
+            estado_actual = _verificar(dv, datos, identidad, solution_id)
+            if estado_actual["diffs"]:
+                return "error", componente, f"se agregaron las opciones pero no coincide con el playbook al releer: {'; '.join(estado_actual['diffs'])}"
+            valores = ", ".join(str(op["valor"]) for op in faltan)
+            return "ya_existia", componente, (f"MetadataId {estado_actual['metadata_id']}; el choice existía y solo le faltaban opciones; se agregaron "
+                                              f"{len(faltan)} opciones ({valores}) y ahora coincide en todo; pertenece a '{solucion}'")
 
     if solo_verificar:
         if not estado_actual["existe"]:
@@ -384,7 +474,7 @@ def _contra_entorno(dv, datos, identidad, solo_verificar, componente, corregir=F
 # ---------------------------------------------------------------------------
 # Punto de entrada, inyectable para las pruebas.
 # ---------------------------------------------------------------------------
-def construir(ruta_playbook, solo_verificar, fabrica_cliente, corregir_nombres=False):
+def construir(ruta_playbook, solo_verificar, fabrica_cliente, corregir_nombres=False, agregar_opciones=False):
     """Núcleo de la herramienta. `fabrica_cliente` es un callable sin
     argumentos que devuelve un cliente con el mismo `call()` que
     `dataverse_api.Dataverse` (la real en `main()`, un doble de prueba en las
@@ -429,7 +519,7 @@ def construir(ruta_playbook, solo_verificar, fabrica_cliente, corregir_nombres=F
 
     rastro = Rastro(dv)
     try:
-        return _contra_entorno(rastro, datos, identidad, solo_verificar, componente, corregir=corregir_nombres)
+        return _contra_entorno(rastro, datos, identidad, solo_verificar, componente, corregir=corregir_nombres, agregar=agregar_opciones)
     except Bloqueado as e:
         return "bloqueado", componente, str(e)
     except ErrorEntorno as e:
@@ -447,12 +537,13 @@ def main():
     solo_verificar = "--solo-verificar" in argv
     posicionales = [a for a in argv if not a.startswith("--")]
     if len(posicionales) != 1:
-        sys.stderr.write("uso: choice_global.py <ruta playbook> [--solo-verificar] [--corregir-nombres]\n")
+        sys.stderr.write("uso: choice_global.py <ruta playbook> [--solo-verificar] [--corregir-nombres] [--agregar-opciones]\n")
         return salida("error", "desconocido", "uso incorrecto: falta la ruta del playbook")
 
     from dataverse_api import Dataverse  # import tardío: no hace falta para las pruebas
 
-    estado, componente, detalle = construir(posicionales[0], solo_verificar, Dataverse, corregir_nombres="--corregir-nombres" in argv)
+    estado, componente, detalle = construir(posicionales[0], solo_verificar, Dataverse, corregir_nombres="--corregir-nombres" in argv,
+                                            agregar_opciones="--agregar-opciones" in argv)
     return salida(estado, componente, detalle)
 
 

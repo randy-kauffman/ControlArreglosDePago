@@ -811,6 +811,174 @@ class Reutilizacion27Opciones(Base):
                 self.assertEqual(estado, "creado", detalle)
 
 
+# ---------------------------------------------------------------------------
+# --agregar-opciones (diseno/09-arreglo-tarjetas.md, lote 2): a un choice que ya existe se le agregan AL FINAL las opciones
+# que el playbook declara y el entorno no tiene, solo si esa es su ÚNICA diferencia. Nunca cambia ni borra una opción.
+# ---------------------------------------------------------------------------
+NUEVAS_TC = ["Tipo de cambio", "Congela cargos e intereses", "Dia de pago"]
+
+
+def campo_mapeable_con_tc():
+    comp = campo_mapeable()
+    for i, texto in enumerate(NUEVAS_TC, start=28):
+        comp["opciones"].append({"valor": 159460000 + i, "etiqueta": {"1033": texto + " (en)", "3082": texto},
+                                 "descripcion": f"Clave del generador: {texto}"})
+    return comp
+
+
+def cliente_con_opciones_faltantes(comp_entorno, comp_playbook, insertar=None):
+    """El entorno tiene `comp_entorno`; después de las inserciones, se relee como `comp_playbook`."""
+    cliente = cliente_con_entorno()
+    lecturas = iter([(200, cuerpo_choice_conforme(comp_entorno), {}), (200, cuerpo_choice_conforme(comp_playbook), {})])
+    cliente.responder("GET", ruta_choice(comp_playbook["nombre"]), lambda ruta, cuerpo, sol: next(lecturas))
+    cliente.responder("GET", es_ruta_solutioncomponents, PERTENECE)
+    cliente.responder("POST", "InsertOptionValue", insertar or (lambda ruta, cuerpo, sol: (200, {"NewOptionValue": cuerpo["Value"]}, {})))
+    cliente.responder("POST", "OrderOption", (204, {}, {}))
+    cliente.responder("POST", "PublishXml", (204, {}, {}))
+    return cliente
+
+
+def en_otro_orden(comp, orden):
+    """Copia de `comp` con las opciones en el orden de los índices `orden`."""
+    n = copy.deepcopy(comp)
+    n["opciones"] = [comp["opciones"][i] for i in orden]
+    return n
+
+
+class AgregarOpciones(Base):
+    def test_sin_el_flag_las_opciones_faltantes_son_difiere_y_no_escribe(self):
+        cliente = cliente_con_opciones_faltantes(campo_mapeable(), campo_mapeable_con_tc())
+        estado, _, detalle = self.construir_con_cliente(cliente, componente_dict=campo_mapeable_con_tc())
+        self.assertEqual(estado, "difiere", detalle)
+        self.assertIn("cantidad de opciones: entorno=27 playbook=30", detalle)
+        self.assertFalse(cliente.hubo_escritura())
+
+    def test_con_el_flag_agrega_cada_opcion_en_orden_con_todos_los_idiomas_y_publica(self):
+        comp = campo_mapeable_con_tc()
+        cliente = cliente_con_opciones_faltantes(campo_mapeable(), comp)
+        estado, _, detalle = self.construir_con_cliente(cliente, componente_dict=comp, agregar_opciones=True)
+        self.assertEqual(estado, "ya_existia", detalle)
+        self.assertIn("se agregaron 3 opciones (159460028, 159460029, 159460030)", detalle)
+        posts = [l for l in cliente.llamadas if l["metodo"] == "POST"]
+        self.assertEqual([p["ruta"] for p in posts], ["InsertOptionValue"] * 3 + ["OrderOption", "PublishXml"])
+        # Ensayo en Dev del 2026-11-28: InsertOptionValue dejó la opción nueva PRIMERA; se reordena con el orden del playbook.
+        orden = posts[3]["cuerpo"]
+        self.assertEqual(orden["OptionSetName"], "sanic_carp_ch_campomapeable")
+        self.assertEqual(orden["Values"], [op["valor"] for op in comp["opciones"]])
+        self.assertEqual(orden["SolutionUniqueName"], IDENTIDAD_VALIDA["solucion"])
+        primero = posts[0]["cuerpo"]
+        self.assertEqual(primero["OptionSetName"], "sanic_carp_ch_campomapeable")
+        self.assertEqual(primero["Value"], 159460028)
+        self.assertEqual(sorted(pares(primero["Label"])), [(1033, "Tipo de cambio (en)"), (3082, "Tipo de cambio")])
+        self.assertEqual(sorted(pares(primero["Description"])), [(1033, "Clave del generador: Tipo de cambio"), (3082, "Clave del generador: Tipo de cambio")])
+        self.assertEqual(primero["SolutionUniqueName"], IDENTIDAD_VALIDA["solucion"])
+        self.assertIn("<optionset>sanic_carp_ch_campomapeable</optionset>", posts[-1]["cuerpo"]["ParameterXml"])
+        self.assertFalse(any(l["metodo"] in ("PUT", "PATCH", "DELETE") for l in cliente.llamadas))
+
+    def test_con_otra_diferencia_ademas_de_las_faltantes_es_difiere_y_no_escribe(self):
+        entorno = campo_mapeable()
+        entorno["opciones"][3]["etiqueta"]["3082"] = "Otra cosa"
+        cliente = cliente_con_opciones_faltantes(entorno, campo_mapeable_con_tc())
+        estado, _, detalle = self.construir_con_cliente(cliente, componente_dict=campo_mapeable_con_tc(), agregar_opciones=True)
+        self.assertEqual(estado, "difiere", detalle)
+        self.assertFalse(cliente.hubo_escritura())
+
+    def test_si_el_entorno_tiene_opciones_de_mas_es_difiere_y_no_borra(self):
+        cliente = cliente_con_opciones_faltantes(campo_mapeable_con_tc(), campo_mapeable())
+        estado, _, detalle = self.construir_con_cliente(cliente, componente_dict=campo_mapeable(), agregar_opciones=True)
+        self.assertEqual(estado, "difiere", detalle)
+        self.assertFalse(cliente.hubo_escritura())
+
+    def test_si_la_faltante_no_esta_al_final_es_difiere(self):
+        # El entorno tiene la 1 y la 3; el playbook, 1, 2 y 3: no es un agregado al final, la herramienta no reordena.
+        playbook = componente(opciones=[
+            {"valor": 159460001, "etiqueta": por_idioma("Uno"), "descripcion": ""},
+            {"valor": 159460002, "etiqueta": por_idioma("Dos"), "descripcion": ""},
+            {"valor": 159460003, "etiqueta": por_idioma("Tres"), "descripcion": ""},
+        ])
+        entorno = componente(opciones=[playbook["opciones"][0], playbook["opciones"][2]])
+        cliente = cliente_con_opciones_faltantes(entorno, playbook)
+        estado, _, detalle = self.construir_con_cliente(cliente, componente_dict=playbook, agregar_opciones=True)
+        self.assertEqual(estado, "difiere", detalle)
+        self.assertFalse(cliente.hubo_escritura())
+
+    def test_si_falla_una_insercion_es_error_y_dice_cuales_ya_se_agregaron(self):
+        def insertar(ruta, cuerpo, sol):
+            return (400, {"error": "x"}, {}) if cuerpo["Value"] == 159460029 else (200, {"NewOptionValue": cuerpo["Value"]}, {})
+        cliente = cliente_con_opciones_faltantes(campo_mapeable(), campo_mapeable_con_tc(), insertar=insertar)
+        estado, _, detalle = self.construir_con_cliente(cliente, componente_dict=campo_mapeable_con_tc(), agregar_opciones=True)
+        self.assertEqual(estado, "error", detalle)
+        self.assertIn("159460029", detalle)
+        self.assertIn("ya se agregaron: 159460028", detalle)
+        self.assertNotIn("PublishXml", [l["ruta"] for l in cliente.llamadas])
+
+    def test_si_la_plataforma_asigna_otro_valor_es_error(self):
+        cliente = cliente_con_opciones_faltantes(campo_mapeable(), campo_mapeable_con_tc(),
+                                                 insertar=lambda ruta, cuerpo, sol: (200, {"NewOptionValue": 1}, {}))
+        estado, _, detalle = self.construir_con_cliente(cliente, componente_dict=campo_mapeable_con_tc(), agregar_opciones=True)
+        self.assertEqual(estado, "error", detalle)
+        self.assertIn("NewOptionValue", detalle)
+
+    def test_con_solo_verificar_el_flag_no_escribe(self):
+        cliente = cliente_con_opciones_faltantes(campo_mapeable(), campo_mapeable_con_tc())
+        estado, _, _ = self.construir_con_cliente(cliente, componente_dict=campo_mapeable_con_tc(), solo_verificar=True, agregar_opciones=True)
+        self.assertEqual(estado, "difiere")
+        self.assertFalse(cliente.hubo_escritura())
+
+    def test_si_solo_difiere_el_orden_con_el_flag_reordena_sin_insertar(self):
+        # El estado que dejó el ensayo en Dev: la opción nueva quedó primera.
+        comp = componente(opciones=[
+            {"valor": 159460001, "etiqueta": por_idioma("Uno"), "descripcion": "a"},
+            {"valor": 159460002, "etiqueta": por_idioma("Dos"), "descripcion": "b"},
+            {"valor": 159460004, "etiqueta": por_idioma("Cuatro"), "descripcion": "d"},
+        ])
+        cliente = cliente_con_opciones_faltantes(en_otro_orden(comp, [2, 0, 1]), comp)
+        estado, _, detalle = self.construir_con_cliente(cliente, componente_dict=comp, agregar_opciones=True)
+        self.assertEqual(estado, "ya_existia", detalle)
+        self.assertIn("solo difería el orden", detalle)
+        posts = [l for l in cliente.llamadas if l["metodo"] == "POST"]
+        self.assertEqual([p["ruta"] for p in posts], ["OrderOption", "PublishXml"])
+        self.assertEqual(posts[0]["cuerpo"]["Values"], [159460001, 159460002, 159460004])
+
+    def test_sin_el_flag_el_orden_distinto_es_difiere_y_no_escribe(self):
+        comp = componente(opciones=[
+            {"valor": 159460001, "etiqueta": por_idioma("Uno"), "descripcion": ""},
+            {"valor": 159460002, "etiqueta": por_idioma("Dos"), "descripcion": ""},
+        ])
+        cliente = cliente_con_opciones_faltantes(en_otro_orden(comp, [1, 0]), comp)
+        estado, _, _ = self.construir_con_cliente(cliente, componente_dict=comp)
+        self.assertEqual(estado, "difiere")
+        self.assertFalse(cliente.hubo_escritura())
+
+    def test_un_orden_distinto_con_otra_diferencia_no_se_reordena(self):
+        comp = componente(opciones=[
+            {"valor": 159460001, "etiqueta": por_idioma("Uno"), "descripcion": ""},
+            {"valor": 159460002, "etiqueta": por_idioma("Dos"), "descripcion": ""},
+        ])
+        entorno = en_otro_orden(comp, [1, 0])
+        entorno["opciones"][0] = dict(entorno["opciones"][0], etiqueta=por_idioma("Otra"))
+        cliente = cliente_con_opciones_faltantes(entorno, comp)
+        estado, _, _ = self.construir_con_cliente(cliente, componente_dict=comp, agregar_opciones=True)
+        self.assertEqual(estado, "difiere")
+        self.assertFalse(cliente.hubo_escritura())
+
+    def test_si_falla_reordenar_es_error_y_no_publica(self):
+        comp = campo_mapeable_con_tc()
+        cliente = cliente_con_opciones_faltantes(campo_mapeable(), comp)
+        cliente._reglas.insert(0, ("POST", "OrderOption", (400, {"error": "x"}, {})))
+        estado, _, detalle = self.construir_con_cliente(cliente, componente_dict=comp, agregar_opciones=True)
+        self.assertEqual(estado, "error", detalle)
+        self.assertIn("reordenar", detalle)
+        self.assertNotIn("PublishXml", [l["ruta"] for l in cliente.llamadas])
+
+    def test_si_al_releer_no_coincide_es_error(self):
+        comp = campo_mapeable_con_tc()
+        cliente = cliente_con_opciones_faltantes(campo_mapeable(), campo_mapeable())   # la relectura sigue con 27
+        estado, _, detalle = self.construir_con_cliente(cliente, componente_dict=comp, agregar_opciones=True)
+        self.assertEqual(estado, "error", detalle)
+        self.assertIn("al releer", detalle)
+
+
 class Uso(unittest.TestCase):
     def test_sin_ruta_es_error_de_uso(self):
         with mock.patch.object(sys, "argv", ["choice_global.py"]), mock.patch.object(sys, "stderr"), \
