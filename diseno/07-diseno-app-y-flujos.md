@@ -646,3 +646,23 @@ Pedido del usuario (2026-10-28): los cuatro iconos compartidos de DA-10 (`app`, 
 | Tabla `sanic_carp_tbl_generacionformato` | Generacion de formato | Form generation | `sanic_carp_wr_svg_tbl_generacionformato` | Documento con una flecha de descarga: cada Excel generado |
 | Tabla `sanic_carp_tbl_versionplantilla` | Version de plantilla | Template version | `sanic_carp_wr_svg_tbl_versionplantilla` | Capas apiladas: versiones de la plantilla |
 | Tabla `sanic_carp_tbl_mapeocelda` | Mapeo de celda | Cell mapping | `sanic_carp_wr_svg_tbl_mapeocelda` | Dos celdas unidas por una flecha: campo a celda |
+
+## Arreglos de tarjeta (1.2.0, 2026-11-28)
+
+- **Formulario del arreglo.** Nueva pestaña Tarjetas (la segunda), con:
+  - «Condiciones de tarjeta»: tipo de cambio, congela cargos, día de pago y los dos totales de solo lectura;
+  - la subgrilla «Tarjetas» (vista «Tarjetas del arreglo», 10 filas).
+- **Script `SanicCarp.Arreglo.aplicarProducto`.** Corre al cargar y en el `onchange` del producto:
+  - con Préstamo, oculta la pestaña;
+  - con Tarjeta, oculta el número de producto, el abono y el provisional;
+  - deja de solo lectura y no requeridos el saldo inicial, el plazo y la moneda;
+  - exige el tipo de cambio y el día de pago;
+  - en un TC guardado sin tarjetas avisa «Agregue al menos una tarjeta».
+- **Formulario de la tarjeta.** Número y saldos; el arreglo, el orden y el dolarizado son de solo lectura. Sin creación rápida: el «Nuevo» de la subgrilla abre este formulario con el arreglo cargado.
+- **Vistas.**
+  - «Tarjetas en arreglos», la vista por defecto: número, arreglo, estado y cliente del arreglo.
+  - «Tarjetas del arreglo», para la subgrilla.
+  - La búsqueda rápida por número de tarjeta.
+- **App.** Entrada «Tarjetas en arreglos» en el grupo Arreglos.
+- **Formato.** El archivo se nombra con el prefijo de la versión: `F-NIC-0000052-ARR-….xlsx` para préstamos y `ARR-….xlsx` para la TC v01, que no tiene prefijo.
+

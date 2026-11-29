@@ -400,6 +400,24 @@ Nombres de BU, teams y queue (aprobados el 2026-10-09, `01-convenciones.md` §2)
 
 Las condiciones de la sección 4 de la definición (C-01 a C-04) son aprobaciones de negocio y de Cumplimiento, no tareas de construcción; no tienen fila. C-02 sí condiciona 13.11 y la forma final de 3.3 (R-09, enmascarado del número de tarjeta).
 
+## 14. Componentes de 1.2.0: arreglos de tarjeta (2026-11-28)
+
+Construidos en Dev. El detalle está en `diseno/09-arreglo-tarjetas.md` §10.
+
+| # | Componente | Tipo | Playbook o código |
+|---|---|---|---|
+| 14.1 | Opciones 159460028 a 159460038 de `sanic_carp_ch_campomapeable` y 159460004 de `sanic_carp_ch_tipomapeo` | choice global | `playbooks/choice-global/` (`choice_global.py --agregar-opciones`) |
+| 14.2 | `sanic_carp_tbl_tarjetaarreglo` (inventario 3.9) | tabla | `playbooks/tabla/sanic_carp_tbl_tarjetaarreglo.md` |
+| 14.3 | `sanic_carp_arreglo_tarjetaarreglo` (REL-20, parental) | relación | `playbooks/relacion/sanic_carp_arreglo_tarjetaarreglo.md` |
+| 14.4 | 5 columnas del arreglo y 2 de la versión de plantilla | columnas | `playbooks/tabla/sanic_carp_tbl_arreglo.md`, `…_versionplantilla.md` (`--agregar-columnas`) |
+| 14.5 | K-03 `sanic_carp_key_versionplantilla_producto_nombre` (reemplaza a `…_nombre`) | clave | `playbooks/clave/` |
+| 14.6 | `TarjetaArregloStep`, `TarjetaRecalculoStep` (S-39 a S-45) y paquete 1.0.5.0 | plugins | `src/Sanic.Carp.Plugins/`, `playbooks/steps/`, `playbooks/paquete-plugins/` |
+| 14.7 | Privilegios sobre la tarjeta (Oficial, Servicio, Purga) | roles | `playbooks/rol/` |
+| 14.8 | Vistas «Tarjetas del arreglo», «Tarjetas en arreglos» y búsqueda rápida | vistas | `playbooks/vista/` |
+| 14.9 | Formulario de la tarjeta; pestaña Tarjetas del formulario del arreglo; script por producto | formularios y web resource | `playbooks/formulario/`, `webresources/js/comandos.js` |
+| 14.10 | Tabla y entrada «Tarjetas en arreglos» en la app | app | `playbooks/app/controlarreglospago.md` |
+| 14.11 | v07 migrada a Préstamo; TC v01 con 32 mapeos, publicada | datos | `herramientas/migrar/v07_a_prestamo.py`, `playbooks/datos/` |
+
 ## Orden de construcción
 
 Se respeta la numeración de los grupos salvo donde una dependencia exige otra cosa.
