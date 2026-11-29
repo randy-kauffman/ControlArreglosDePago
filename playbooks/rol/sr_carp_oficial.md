@@ -68,6 +68,13 @@ Advertencias: un rol no lleva etiquetas por idioma (es un texto único), así qu
     },
     "sanic_carp_tbl_mapeocelda": {
       "leer": "unidad"
+    },
+    "sanic_carp_tbl_tarjetaarreglo": {
+      "crear": "unidad",
+      "leer": "unidad",
+      "escribir": "unidad",
+      "borrar": "unidad",
+      "anexar": "unidad"
     }
   },
   "otros_privilegios": {
@@ -193,3 +200,7 @@ Se hacen todas las comprobaciones de la sección 5. Si todas pasan: `ya_existia`
 - El perfil de seguridad de columna de los datos sensibles y su asociación al team: inventarios 6.1 y 13.8.
 - Los privilegios de ejecución de las Custom API: inventario 8.2 a 8.6 (diseño detallado pendiente). La definición los apoya en privilegios de tabla que este rol ya tiene (Write de Conversación, Read de Generación de formato); si el diseño detallado pide otro, vuelve primero a la matriz.
 - Las dudas D-02, D-03, D-06, D-07 y D-08 de `diseno/04-matriz-privilegios.md` §5 se cierran con pruebas de comportamiento después de construir, con un usuario no administrador.
+
+### Cambio de 1.2.0 (2026-11-28, aprobado por el usuario)
+
+Sobre `sanic_carp_tbl_tarjetaarreglo` (tarjetas del arreglo, `diseno/09` §7): Create, Read, Write, Delete y Append, alcance unidad (Local), con la misma profundidad que sobre el arreglo. Las reglas (solo en un TC editable) las aplica el plugin. El Jefe las recibe por este rol: el suyo es aditivo. Se aplica a un rol existente con `rol.py --completar`: agrega los privilegios que faltan y nunca quita ninguno.

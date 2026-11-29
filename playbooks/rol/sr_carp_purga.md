@@ -54,6 +54,10 @@ Advertencias: un rol no lleva etiquetas por idioma (es un texto único), así qu
     "sanic_carp_tbl_cliente": {
       "leer": "unidad",
       "borrar": "unidad"
+    },
+    "sanic_carp_tbl_tarjetaarreglo": {
+      "leer": "unidad",
+      "borrar": "unidad"
     }
   },
   "otros_privilegios": {
@@ -157,3 +161,7 @@ Se hacen todas las comprobaciones de la sección 5. Si todas pasan: `ya_existia`
 - El perfil de seguridad de columna: la cuenta no necesita leer las columnas protegidas (inventario 6.1 y 13.8).
 - Los privilegios de ejecución de las Custom API: inventario 8.2 a 8.6 (diseño detallado pendiente). Ninguna API se apoya en este rol.
 - La duda D-04 de `diseno/04-matriz-privilegios.md` §5 (borrado en cascada de Queue Item con este rol) se cierra con la prueba de retención en Test.
+
+### Cambio de 1.2.0 (2026-11-28, aprobado por el usuario)
+
+Sobre `sanic_carp_tbl_tarjetaarreglo`: Read y Delete, alcance unidad, igual que sobre Cuota: la purga del arreglo borra sus tarjetas en cascada. Se aplica a un rol existente con `rol.py --completar`: agrega los privilegios que faltan y nunca quita ninguno.

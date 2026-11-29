@@ -41,6 +41,9 @@ Advertencias: un rol no lleva etiquetas por idioma (es un texto único), así qu
     },
     "sanic_carp_tbl_arreglo": {
       "leer": "unidad"
+    },
+    "sanic_carp_tbl_tarjetaarreglo": {
+      "leer": "unidad"
     }
   },
   "otros_privilegios": {
@@ -140,3 +143,7 @@ Se hacen todas las comprobaciones de la sección 5. Si todas pasan: `ya_existia`
 - El perfil de seguridad de columna: la cuenta de servicio no necesita leer las columnas protegidas (inventario 6.1 y 13.8).
 - Los privilegios de ejecución de las Custom API: inventario 8.2 a 8.6 (diseño detallado pendiente). La definición apoya la API de reconciliación (8.3) en `crear` de Conversación, que este rol ya tiene; el registro de la API con su `ExecutePrivilegeName` es del grupo 8.
 - Ser dueña de los flujos y ejecutarlos (11.1 y 11.2): `prvFlow` y `prvWorkflowExecution` vienen de `App Opener`. Qué más necesitan esos flujos para correr (por ejemplo leer environment variables o connection references) no lo dice la definición; se confirma cuando existan los flujos, y si falta un privilegio vuelve primero a la matriz.
+
+### Cambio de 1.2.0 (2026-11-28, aprobado por el usuario)
+
+Sobre `sanic_carp_tbl_tarjetaarreglo`: Read, alcance unidad (`diseno/09` §7). Se aplica a un rol existente con `rol.py --completar`: agrega los privilegios que faltan y nunca quita ninguno.

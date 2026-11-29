@@ -278,3 +278,73 @@ test("formalizar: si la consulta del documento falla, el servidor decide (se sig
 test("el aviso de formalizar sin documento no lleva codigos internos", function () {
     assert.ok(FUENTE.indexOf("Antes de formalizar, adjunte el documento firmado (PDF, JPG o PNG)") >= 0);
 });
+
+// ---- 1.2.0: arreglo de tarjeta (diseno/09 §7) ----------------------------------------------------------------
+
+const PRESTAMO = 159460001;
+const TARJETA = 159460002;
+
+/** Un formulario con atributos que anotan requerido, controles que anotan visible/deshabilitado y pestañas con etiqueta. */
+function formularioTc(valores, tipoDeFormulario) {
+    const requerido = {}, visible = {}, deshabilitado = {}, pestanas = {}, avisos = [];
+    const nombres = ["sanic_producto", "sanic_numeroproducto", "sanic_montoabonado", "sanic_numeroprovisional", "sanic_saldoinicial", "sanic_plazo",
+        "sanic_moneda", "sanic_tipocambio", "sanic_diapago", "sanic_congelacargos", "statuscode"];
+    const fc = {
+        getAttribute: function (n) {
+            if (!Object.prototype.hasOwnProperty.call(valores, n) && nombres.indexOf(n) < 0) { return null; }
+            return { getValue: function () { return valores[n] === undefined ? null : valores[n]; }, setRequiredLevel: function (v) { requerido[n] = v; } };
+        },
+        getControl: function (n) {
+            if (nombres.indexOf(n) < 0) { return null; }
+            return { setVisible: function (v) { visible[n] = v; }, setDisabled: function (v) { deshabilitado[n] = v; } };
+        },
+        data: { entity: { getId: function () { return "{" + GUID.toUpperCase() + "}"; } } },
+        ui: {
+            getFormType: function () { return tipoDeFormulario || 2; },
+            tabs: { forEach: function (f) { ["General", "Tarjetas", "Cuotas"].forEach(function (l) { f({ getLabel: function () { return l; }, setVisible: function (v) { pestanas[l] = v; } }); }); } },
+            setFormNotification: function (texto) { avisos.push(texto); },
+            clearFormNotification: function () { }
+        }
+    };
+    return { fc: fc, requerido: requerido, visible: visible, deshabilitado: deshabilitado, pestanas: pestanas, avisos: avisos };
+}
+
+test("aplicarProducto en un arreglo de tarjeta: oculta lo de prestamo, deshabilita lo del sistema y muestra la pestana Tarjetas", function () {
+    const { A } = cargarConRegistro({});
+    const f = formularioTc({ sanic_producto: TARJETA, sanic_plazo: 12 });
+    A.aplicarProducto(f.fc);
+    assert.strictEqual(f.visible.sanic_numeroproducto, false);
+    assert.strictEqual(f.visible.sanic_montoabonado, false);
+    assert.strictEqual(f.requerido.sanic_numeroproducto, "none");
+    assert.strictEqual(f.deshabilitado.sanic_saldoinicial, true);
+    assert.strictEqual(f.requerido.sanic_plazo, "none");
+    assert.strictEqual(f.requerido.sanic_moneda, "none");
+    assert.strictEqual(f.requerido.sanic_tipocambio, "required");
+    assert.strictEqual(f.requerido.sanic_diapago, "required");
+    assert.strictEqual(f.pestanas.Tarjetas, true);
+    assert.strictEqual(f.avisos.length, 0);
+});
+
+test("aplicarProducto en un prestamo: oculta la pestana Tarjetas y no exige los datos de tarjeta", function () {
+    const { A } = cargarConRegistro({});
+    const f = formularioTc({ sanic_producto: PRESTAMO });
+    A.aplicarProducto(f.fc);
+    assert.strictEqual(f.pestanas.Tarjetas, false);
+    assert.strictEqual(f.requerido.sanic_tipocambio, "none");
+    assert.strictEqual(f.requerido.sanic_numeroproducto, "required");
+    assert.strictEqual(f.visible.sanic_numeroproducto, true);
+});
+
+test("aplicarProducto en un TC guardado sin plazo avisa que falta agregar tarjetas", function () {
+    const { A } = cargarConRegistro({});
+    const f = formularioTc({ sanic_producto: TARJETA, sanic_plazo: null }, 2);
+    A.aplicarProducto(f.fc);
+    assert.strictEqual(f.avisos.length, 1);
+    assert.ok(f.avisos[0].indexOf("Agregue al menos una tarjeta") >= 0);
+});
+
+test("aplicarProducto sin producto en el formulario no toca nada", function () {
+    const { A } = cargarConRegistro({});
+    const f = formulario({ statuscode: BORRADOR }, []);
+    A.aplicarProducto(f.fc);
+});

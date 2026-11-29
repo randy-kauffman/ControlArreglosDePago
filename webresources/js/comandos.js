@@ -695,10 +695,82 @@ SanicCarp.Arreglo = (function () {
         return congelamiento.getTime() > reapertura.getTime();
     }
 
+    // --- 1.2.0: arreglo de tarjeta (diseno/09 §4.3 y §7). Solo UX: el servidor exige y rechaza segun el producto (CARP-ARR-006, -009). ---
+    var PRODUCTO_TARJETA = 159460002;
+    var SOLO_DE_PRESTAMO = ["sanic_numeroproducto", "sanic_montoabonado", "sanic_numeroprovisional"];   // en TC no existen (D-49, D-54)
+    var DEL_SISTEMA_EN_TARJETA = ["sanic_saldoinicial", "sanic_plazo", "sanic_moneda"];              // en TC las fija el sistema desde las tarjetas
+    var REQUERIDAS_EN_PRESTAMO = ["sanic_numeroproducto", "sanic_montoabonado", "sanic_saldoinicial", "sanic_plazo", "sanic_moneda"];
+    var REQUERIDAS_EN_TARJETA = ["sanic_tipocambio", "sanic_diapago"];
+    var PESTANA_TARJETAS = "Tarjetas";
+    var AVISO_SIN_TARJETAS = "Agregue al menos una tarjeta en la pestaña Tarjetas: el plazo y el calendario salen de sus saldos.";
+    var ID_DEL_AVISO = "sanic_carp_sin_tarjetas";
+    var FORMULARIO_CREAR = 1;
+
+    function requerido(fc, columna, nivel) {
+        var a = fc.getAttribute(columna);
+        if (a && typeof a.setRequiredLevel === "function") {
+            a.setRequiredLevel(nivel);
+        }
+    }
+
+    function control(fc, columna, accion) {
+        var c = fc.getControl(columna);
+        if (c) {
+            accion(c);
+        }
+    }
+
+    /**
+     * Muestra el formulario segun el producto: un prestamo como siempre; una tarjeta sin numero ni abono, con saldo, plazo y moneda de solo lectura
+     * (no requeridos: un requerido deshabilitado no bloquea el guardado, pero se deja explicito), tipo de cambio y dia de pago requeridos y la pestana
+     * Tarjetas visible. Sin la columna del producto en el formulario no hace nada. Se llama al cargar y al cambiar el producto (solo en el alta: despues no
+     * cambia, CARP-ARR-033).
+     */
+    function aplicarProducto(fc) {
+        var atributo = fc.getAttribute("sanic_producto");
+        if (!atributo) {
+            return;
+        }
+        var esTarjeta = atributo.getValue() === PRODUCTO_TARJETA;
+        var alta = fc.ui && typeof fc.ui.getFormType === "function" && fc.ui.getFormType() === FORMULARIO_CREAR;
+        SOLO_DE_PRESTAMO.forEach(function (c) {
+            control(fc, c, function (ctl) { ctl.setVisible(!esTarjeta); });
+        });
+        DEL_SISTEMA_EN_TARJETA.forEach(function (c) {
+            // Solo se deshabilita en TC; se vuelve a habilitar solo en el alta (un registro inactivo ya viene deshabilitado entero).
+            if (esTarjeta || alta) {
+                control(fc, c, function (ctl) { ctl.setDisabled(esTarjeta); });
+            }
+        });
+        REQUERIDAS_EN_PRESTAMO.forEach(function (c) { requerido(fc, c, esTarjeta ? "none" : "required"); });
+        REQUERIDAS_EN_TARJETA.forEach(function (c) { requerido(fc, c, esTarjeta ? "required" : "none"); });
+        if (fc.ui && fc.ui.tabs && typeof fc.ui.tabs.forEach === "function") {
+            fc.ui.tabs.forEach(function (pestana) {
+                if (pestana.getLabel() === PESTANA_TARJETAS) {
+                    pestana.setVisible(esTarjeta);
+                }
+            });
+        }
+        if (fc.ui && typeof fc.ui.setFormNotification === "function") {
+            var plazo = C.valor(fc, "sanic_plazo");
+            if (esTarjeta && !alta && (plazo === null || plazo === undefined)) {
+                fc.ui.setFormNotification(AVISO_SIN_TARJETAS, "INFO", ID_DEL_AVISO);
+            } else if (typeof fc.ui.clearFormNotification === "function") {
+                fc.ui.clearFormNotification(ID_DEL_AVISO);
+            }
+        }
+    }
+
+    /** OnChange de sanic_producto (alta). */
+    function alCambiarProducto(executionContext) {
+        aplicarProducto(SanicCarp.Comun.formContext(executionContext));
+    }
+
     function alCargar(executionContext) {
         var fc = SanicCarp.Comun.formContext(executionContext);
         habilitarMotivoDeReapertura(fc);
         aplicarBloqueos(fc);
+        aplicarProducto(fc);
     }
 
     function alGuardar(executionContext) {
@@ -877,6 +949,8 @@ SanicCarp.Arreglo = (function () {
     return {
         alCargar: alCargar,
         alGuardar: alGuardar,
+        aplicarProducto: aplicarProducto,
+        alCambiarProducto: alCambiarProducto,
         puedeGenerar: puedeGenerar,
         puedeDesbloquear: puedeDesbloquear,
         puedeFormalizar: puedeFormalizar,

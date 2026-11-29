@@ -50,70 +50,329 @@ Advertencias: los títulos de sitemap van una vez por idioma de la Identidad y s
     "sanic_carp_tbl_generacionformato",
     "sanic_carp_tbl_versionplantilla",
     "sanic_carp_tbl_mapeocelda",
-    "email"
+    "email",
+    "sanic_carp_tbl_tarjetaarreglo"
   ],
   "areas": [
     {
-      "titulo": {"1033": "Conversaciones", "3082": "Conversaciones"},
+      "titulo": {
+        "1033": "Conversaciones",
+        "3082": "Conversaciones"
+      },
       "grupos": [
         {
-          "titulo": {"1033": "Bandeja", "3082": "Bandeja"},
+          "titulo": {
+            "1033": "Bandeja",
+            "3082": "Bandeja"
+          },
           "entradas": [
-            {"id": "mispendientes", "titulo": {"1033": "Mis conversaciones pendientes", "3082": "Mis conversaciones pendientes"}, "tabla": "sanic_carp_tbl_conversacion", "vista": "Mis conversaciones pendientes", "icono": "sanic_carp_wr_svg_conv_mias"},
-            {"id": "sinasignar", "titulo": {"1033": "Conversaciones sin asignar", "3082": "Conversaciones sin asignar"}, "tabla": "sanic_carp_tbl_conversacion", "vista": "Conversaciones sin asignar", "icono": "sanic_carp_wr_svg_conv_sinasignar"},
-            {"id": "abiertas", "titulo": {"1033": "Conversaciones abiertas", "3082": "Conversaciones abiertas"}, "tabla": "sanic_carp_tbl_conversacion", "vista": "Conversaciones abiertas", "icono": "sanic_carp_wr_svg_conv_abiertas"},
-            {"id": "llegadasafinalizadas", "titulo": {"1033": "Correos llegados a finalizadas", "3082": "Correos llegados a finalizadas"}, "tabla": "sanic_carp_tbl_conversacion", "vista": "Correos llegados a conversaciones finalizadas", "icono": "sanic_carp_wr_svg_conv_correonuevo"},
-            {"id": "finalizadas", "titulo": {"1033": "Conversaciones finalizadas", "3082": "Conversaciones finalizadas"}, "tabla": "sanic_carp_tbl_conversacion", "vista": "Conversaciones finalizadas", "icono": "sanic_carp_wr_svg_conv_finalizadas"}
+            {
+              "id": "mispendientes",
+              "titulo": {
+                "1033": "Mis conversaciones pendientes",
+                "3082": "Mis conversaciones pendientes"
+              },
+              "tabla": "sanic_carp_tbl_conversacion",
+              "vista": "Mis conversaciones pendientes",
+              "icono": "sanic_carp_wr_svg_conv_mias"
+            },
+            {
+              "id": "sinasignar",
+              "titulo": {
+                "1033": "Conversaciones sin asignar",
+                "3082": "Conversaciones sin asignar"
+              },
+              "tabla": "sanic_carp_tbl_conversacion",
+              "vista": "Conversaciones sin asignar",
+              "icono": "sanic_carp_wr_svg_conv_sinasignar"
+            },
+            {
+              "id": "abiertas",
+              "titulo": {
+                "1033": "Conversaciones abiertas",
+                "3082": "Conversaciones abiertas"
+              },
+              "tabla": "sanic_carp_tbl_conversacion",
+              "vista": "Conversaciones abiertas",
+              "icono": "sanic_carp_wr_svg_conv_abiertas"
+            },
+            {
+              "id": "llegadasafinalizadas",
+              "titulo": {
+                "1033": "Correos llegados a finalizadas",
+                "3082": "Correos llegados a finalizadas"
+              },
+              "tabla": "sanic_carp_tbl_conversacion",
+              "vista": "Correos llegados a conversaciones finalizadas",
+              "icono": "sanic_carp_wr_svg_conv_correonuevo"
+            },
+            {
+              "id": "finalizadas",
+              "titulo": {
+                "1033": "Conversaciones finalizadas",
+                "3082": "Conversaciones finalizadas"
+              },
+              "tabla": "sanic_carp_tbl_conversacion",
+              "vista": "Conversaciones finalizadas",
+              "icono": "sanic_carp_wr_svg_conv_finalizadas"
+            }
           ]
         }
       ]
     },
     {
-      "titulo": {"1033": "Clientes y arreglos", "3082": "Clientes y arreglos"},
+      "titulo": {
+        "1033": "Clientes y arreglos",
+        "3082": "Clientes y arreglos"
+      },
       "grupos": [
         {
-          "titulo": {"1033": "Clientes", "3082": "Clientes"},
+          "titulo": {
+            "1033": "Clientes",
+            "3082": "Clientes"
+          },
           "entradas": [
-            {"id": "clientes", "titulo": {"1033": "Clientes", "3082": "Clientes"}, "tabla": "sanic_carp_tbl_cliente", "vista": "Clientes", "icono": "sanic_carp_wr_svg_clientes"}
+            {
+              "id": "clientes",
+              "titulo": {
+                "1033": "Clientes",
+                "3082": "Clientes"
+              },
+              "tabla": "sanic_carp_tbl_cliente",
+              "vista": "Clientes",
+              "icono": "sanic_carp_wr_svg_clientes"
+            }
           ]
         },
         {
-          "titulo": {"1033": "Arreglos", "3082": "Arreglos"},
+          "titulo": {
+            "1033": "Arreglos",
+            "3082": "Arreglos"
+          },
           "entradas": [
-            {"id": "borradores", "titulo": {"1033": "Borradores", "3082": "Borradores"}, "tabla": "sanic_carp_tbl_arreglo", "vista": "Borradores", "icono": "sanic_carp_wr_svg_arr_borradores"},
-            {"id": "vigentes", "titulo": {"1033": "Arreglos vigentes", "3082": "Arreglos vigentes"}, "tabla": "sanic_carp_tbl_arreglo", "vista": "Arreglos vigentes", "icono": "sanic_carp_wr_svg_arr_vigentes"},
-            {"id": "enriesgo", "titulo": {"1033": "Arreglos en riesgo", "3082": "Arreglos en riesgo"}, "tabla": "sanic_carp_tbl_arreglo", "vista": "Arreglos en riesgo", "icono": "sanic_carp_wr_svg_arr_enriesgo"},
-            {"id": "prestamo", "titulo": {"1033": "Arreglos de prestamo", "3082": "Arreglos de prestamo"}, "tabla": "sanic_carp_tbl_arreglo", "vista": "Arreglos de prestamo", "icono": "sanic_carp_wr_svg_arr_prestamo"},
-            {"id": "tarjeta", "titulo": {"1033": "Arreglos de tarjeta", "3082": "Arreglos de tarjeta"}, "tabla": "sanic_carp_tbl_arreglo", "vista": "Arreglos de tarjeta", "icono": "sanic_carp_wr_svg_arr_tarjeta"},
-            {"id": "cerrados", "titulo": {"1033": "Arreglos cerrados", "3082": "Arreglos cerrados"}, "tabla": "sanic_carp_tbl_arreglo", "vista": "Arreglos cerrados", "icono": "sanic_carp_wr_svg_arr_cerrados"},
-            {"id": "todos", "titulo": {"1033": "Todos los arreglos", "3082": "Todos los arreglos"}, "tabla": "sanic_carp_tbl_arreglo", "vista": "Todos los arreglos", "icono": "sanic_carp_wr_svg_arr_todos"}
+            {
+              "id": "borradores",
+              "titulo": {
+                "1033": "Borradores",
+                "3082": "Borradores"
+              },
+              "tabla": "sanic_carp_tbl_arreglo",
+              "vista": "Borradores",
+              "icono": "sanic_carp_wr_svg_arr_borradores"
+            },
+            {
+              "id": "vigentes",
+              "titulo": {
+                "1033": "Arreglos vigentes",
+                "3082": "Arreglos vigentes"
+              },
+              "tabla": "sanic_carp_tbl_arreglo",
+              "vista": "Arreglos vigentes",
+              "icono": "sanic_carp_wr_svg_arr_vigentes"
+            },
+            {
+              "id": "enriesgo",
+              "titulo": {
+                "1033": "Arreglos en riesgo",
+                "3082": "Arreglos en riesgo"
+              },
+              "tabla": "sanic_carp_tbl_arreglo",
+              "vista": "Arreglos en riesgo",
+              "icono": "sanic_carp_wr_svg_arr_enriesgo"
+            },
+            {
+              "id": "prestamo",
+              "titulo": {
+                "1033": "Arreglos de prestamo",
+                "3082": "Arreglos de prestamo"
+              },
+              "tabla": "sanic_carp_tbl_arreglo",
+              "vista": "Arreglos de prestamo",
+              "icono": "sanic_carp_wr_svg_arr_prestamo"
+            },
+            {
+              "id": "tarjeta",
+              "titulo": {
+                "1033": "Arreglos de tarjeta",
+                "3082": "Arreglos de tarjeta"
+              },
+              "tabla": "sanic_carp_tbl_arreglo",
+              "vista": "Arreglos de tarjeta",
+              "icono": "sanic_carp_wr_svg_arr_tarjeta"
+            },
+            {
+              "id": "tarjetasenarreglos",
+              "titulo": {
+                "1033": "Tarjetas en arreglos",
+                "3082": "Tarjetas en arreglos"
+              },
+              "tabla": "sanic_carp_tbl_tarjetaarreglo",
+              "vista": "Tarjetas en arreglos",
+              "icono": "sanic_carp_wr_svg_arr_tarjeta"
+            },
+            {
+              "id": "cerrados",
+              "titulo": {
+                "1033": "Arreglos cerrados",
+                "3082": "Arreglos cerrados"
+              },
+              "tabla": "sanic_carp_tbl_arreglo",
+              "vista": "Arreglos cerrados",
+              "icono": "sanic_carp_wr_svg_arr_cerrados"
+            },
+            {
+              "id": "todos",
+              "titulo": {
+                "1033": "Todos los arreglos",
+                "3082": "Todos los arreglos"
+              },
+              "tabla": "sanic_carp_tbl_arreglo",
+              "vista": "Todos los arreglos",
+              "icono": "sanic_carp_wr_svg_arr_todos"
+            }
           ]
         }
       ]
     },
     {
-      "titulo": {"1033": "Supervision", "3082": "Supervision"},
+      "titulo": {
+        "1033": "Supervision",
+        "3082": "Supervision"
+      },
       "grupos": [
         {
-          "titulo": {"1033": "Seguimiento", "3082": "Seguimiento"},
+          "titulo": {
+            "1033": "Seguimiento",
+            "3082": "Seguimiento"
+          },
           "entradas": [
-            {"id": "sinrespuesta", "titulo": {"1033": "Correos sin respuesta", "3082": "Correos sin respuesta"}, "tabla": "sanic_carp_tbl_conversacion", "vista": "Correos sin respuesta", "icono": "sanic_carp_wr_svg_sup_sinrespuesta", "privilegios": [{"tabla": "sanic_carp_tbl_versionplantilla", "privilegio": "Create"}]},
-            {"id": "cierres", "titulo": {"1033": "Finalizadas sin respuesta", "3082": "Finalizadas sin respuesta"}, "tabla": "sanic_carp_tbl_conversacion", "vista": "Finalizadas sin respuesta", "icono": "sanic_carp_wr_svg_sup_finsinrespuesta", "privilegios": [{"tabla": "sanic_carp_tbl_versionplantilla", "privilegio": "Create"}]},
-            {"id": "errores", "titulo": {"1033": "Respuestas con error de envio", "3082": "Respuestas con error de envio"}, "tabla": "email", "vista": "Respuestas con error de envio", "icono": "sanic_carp_wr_svg_sup_errorenvio", "privilegios": [{"tabla": "sanic_carp_tbl_versionplantilla", "privilegio": "Create"}]},
-            {"id": "respenviadas", "titulo": {"1033": "Respuestas enviadas", "3082": "Respuestas enviadas"}, "tabla": "email", "vista": "Respuestas enviadas", "icono": "sanic_carp_wr_svg_sup_enviadas", "privilegios": [{"tabla": "sanic_carp_tbl_versionplantilla", "privilegio": "Create"}]},
-            {"id": "borradoressinmov", "titulo": {"1033": "Borradores sin movimiento", "3082": "Borradores sin movimiento"}, "tabla": "sanic_carp_tbl_arreglo", "vista": "Borradores sin movimiento", "icono": "sanic_carp_wr_svg_sup_borradorquieto", "privilegios": [{"tabla": "sanic_carp_tbl_versionplantilla", "privilegio": "Create"}]},
-            {"id": "panel", "titulo": {"1033": "Panel de supervision", "3082": "Panel de supervision"}, "dashboard": "DASH - CARP - Supervision", "icono": "sanic_carp_wr_svg_sup_panel", "privilegios": [{"tabla": "sanic_carp_tbl_versionplantilla", "privilegio": "Create"}]}
+            {
+              "id": "sinrespuesta",
+              "titulo": {
+                "1033": "Correos sin respuesta",
+                "3082": "Correos sin respuesta"
+              },
+              "tabla": "sanic_carp_tbl_conversacion",
+              "vista": "Correos sin respuesta",
+              "icono": "sanic_carp_wr_svg_sup_sinrespuesta",
+              "privilegios": [
+                {
+                  "tabla": "sanic_carp_tbl_versionplantilla",
+                  "privilegio": "Create"
+                }
+              ]
+            },
+            {
+              "id": "cierres",
+              "titulo": {
+                "1033": "Finalizadas sin respuesta",
+                "3082": "Finalizadas sin respuesta"
+              },
+              "tabla": "sanic_carp_tbl_conversacion",
+              "vista": "Finalizadas sin respuesta",
+              "icono": "sanic_carp_wr_svg_sup_finsinrespuesta",
+              "privilegios": [
+                {
+                  "tabla": "sanic_carp_tbl_versionplantilla",
+                  "privilegio": "Create"
+                }
+              ]
+            },
+            {
+              "id": "errores",
+              "titulo": {
+                "1033": "Respuestas con error de envio",
+                "3082": "Respuestas con error de envio"
+              },
+              "tabla": "email",
+              "vista": "Respuestas con error de envio",
+              "icono": "sanic_carp_wr_svg_sup_errorenvio",
+              "privilegios": [
+                {
+                  "tabla": "sanic_carp_tbl_versionplantilla",
+                  "privilegio": "Create"
+                }
+              ]
+            },
+            {
+              "id": "respenviadas",
+              "titulo": {
+                "1033": "Respuestas enviadas",
+                "3082": "Respuestas enviadas"
+              },
+              "tabla": "email",
+              "vista": "Respuestas enviadas",
+              "icono": "sanic_carp_wr_svg_sup_enviadas",
+              "privilegios": [
+                {
+                  "tabla": "sanic_carp_tbl_versionplantilla",
+                  "privilegio": "Create"
+                }
+              ]
+            },
+            {
+              "id": "borradoressinmov",
+              "titulo": {
+                "1033": "Borradores sin movimiento",
+                "3082": "Borradores sin movimiento"
+              },
+              "tabla": "sanic_carp_tbl_arreglo",
+              "vista": "Borradores sin movimiento",
+              "icono": "sanic_carp_wr_svg_sup_borradorquieto",
+              "privilegios": [
+                {
+                  "tabla": "sanic_carp_tbl_versionplantilla",
+                  "privilegio": "Create"
+                }
+              ]
+            },
+            {
+              "id": "panel",
+              "titulo": {
+                "1033": "Panel de supervision",
+                "3082": "Panel de supervision"
+              },
+              "dashboard": "DASH - CARP - Supervision",
+              "icono": "sanic_carp_wr_svg_sup_panel",
+              "privilegios": [
+                {
+                  "tabla": "sanic_carp_tbl_versionplantilla",
+                  "privilegio": "Create"
+                }
+              ]
+            }
           ]
         }
       ]
     },
     {
-      "titulo": {"1033": "Administracion del formato", "3082": "Administracion del formato"},
+      "titulo": {
+        "1033": "Administracion del formato",
+        "3082": "Administracion del formato"
+      },
       "grupos": [
         {
-          "titulo": {"1033": "Plantilla", "3082": "Plantilla"},
+          "titulo": {
+            "1033": "Plantilla",
+            "3082": "Plantilla"
+          },
           "entradas": [
-            {"id": "plantillas", "titulo": {"1033": "Versiones de plantilla", "3082": "Versiones de plantilla"}, "tabla": "sanic_carp_tbl_versionplantilla", "vista": "Versiones de plantilla", "icono": "sanic_carp_wr_svg_plantillas", "privilegios": [{"tabla": "sanic_carp_tbl_versionplantilla", "privilegio": "Create"}]}
+            {
+              "id": "plantillas",
+              "titulo": {
+                "1033": "Versiones de plantilla",
+                "3082": "Versiones de plantilla"
+              },
+              "tabla": "sanic_carp_tbl_versionplantilla",
+              "vista": "Versiones de plantilla",
+              "icono": "sanic_carp_wr_svg_plantillas",
+              "privilegios": [
+                {
+                  "tabla": "sanic_carp_tbl_versionplantilla",
+                  "privilegio": "Create"
+                }
+              ]
+            }
           ]
         }
       ]
@@ -187,3 +446,9 @@ Se despublica y se elimina la app (`DELETE appmodules(<id>)`) y su sitemap. Sin 
 ## 8. Fuera de alcance
 
 Los botones del ribbon (lote B, `playbooks/importacion/comandos.md`), el dashboard y sus gráficos (lote E), las entradas diferidas de la tabla de arriba, las vistas, los formularios, el mapeo de columnas de REL-03 (paso manual).
+
+## Cambio de 1.2.0 (2026-11-28, `diseno/09` §7)
+
+Se suma la tabla `sanic_carp_tbl_tarjetaarreglo` a la app y la entrada «Tarjetas en arreglos» al grupo Arreglos, con el ícono de los arreglos de tarjeta. Sirve para encontrar un arreglo por cualquiera de sus tarjetas.
+
+**Hallazgo (2026-11-28, Dev):** `app.py --completar` suma la tabla por ImportSolution, pero esa escritura dejó la app sin el dashboard `DASH - CARP - Supervision` (componente 60). Una segunda corrida de `app.py` sin banderas lo volvió a agregar con `AddAppComponents`, y después `--solo-verificar` dio `ya_existia`. Después de un `--completar` hay que correr siempre las dos.

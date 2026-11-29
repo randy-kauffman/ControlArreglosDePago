@@ -35,168 +35,374 @@ Advertencias: etiquetas de pestaña y sección en los dos LCID, en español y si
   "tipo": "formulario",
   "nombre": "FRM - CARP - Arreglo - Principal",
   "tabla": "sanic_carp_tbl_arreglo",
-  "descripcion": "Formulario principal de Arreglo (cuatro pestañas: General, Cuotas, Formatos y Cierre): datos del acuerdo, montos, cuotas, formatos generados y los campos de motivo de descarte, anulación y reapertura, que envían los botones del lote B. Los campos calculados por el sistema son de solo lectura.",
+  "descripcion": "Formulario principal de Arreglo (cinco pestañas: General, Tarjetas, Cuotas, Formatos y Cierre; Tarjetas solo se muestra en un arreglo de tarjeta): datos del acuerdo, montos, cuotas, formatos generados y los campos de motivo de descarte, anulación y reapertura, que envían los botones del lote B. Los campos calculados por el sistema son de solo lectura.",
   "solo_lectura": false,
   "encabezado": [
-    {"nombre": "statuscode", "solo_lectura": true},
-    {"nombre": "sanic_numeroarreglo", "solo_lectura": true},
-    {"nombre": "sanic_fechacongelamiento", "solo_lectura": true}
+    {
+      "nombre": "statuscode",
+      "solo_lectura": true
+    },
+    {
+      "nombre": "sanic_numeroarreglo",
+      "solo_lectura": true
+    },
+    {
+      "nombre": "sanic_fechacongelamiento",
+      "solo_lectura": true
+    }
   ],
   "pestanas": [
-   {
-    "titulo": {"1033": "General", "3082": "General"},
-    "secciones": [
     {
       "titulo": {
-        "1033": "Acuerdo",
-        "3082": "Acuerdo"
+        "1033": "General",
+        "3082": "General"
       },
-      "campos": [
-        {"nombre": "sanic_nombre", "solo_lectura": true},
-        {"nombre": "sanic_clienteid", "solo_lectura": false},
-        {"nombre": "sanic_conversacionid", "solo_lectura": false},
-        {"nombre": "sanic_producto", "solo_lectura": false},
-        {"nombre": "sanic_numeroproducto", "solo_lectura": false},
-        {"nombre": "sanic_tipo", "solo_lectura": false},
-        {"nombre": "sanic_moneda", "solo_lectura": false},
-        {"nombre": "sanic_canalorigen", "solo_lectura": false},
-        {"nombre": "sanic_oficialid", "solo_lectura": false},
-        {"nombre": "sanic_cuentadebitar", "solo_lectura": false},
-        {"nombre": "sanic_fechaformalizacion", "solo_lectura": false},
-        {"nombre": "sanic_comentarios", "solo_lectura": false}
+      "secciones": [
+        {
+          "titulo": {
+            "1033": "Acuerdo",
+            "3082": "Acuerdo"
+          },
+          "campos": [
+            {
+              "nombre": "sanic_nombre",
+              "solo_lectura": true
+            },
+            {
+              "nombre": "sanic_clienteid",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_conversacionid",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_producto",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_numeroproducto",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_tipo",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_moneda",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_canalorigen",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_oficialid",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_cuentadebitar",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_fechaformalizacion",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_comentarios",
+              "solo_lectura": false
+            }
+          ]
+        },
+        {
+          "titulo": {
+            "1033": "Montos y plazo",
+            "3082": "Montos y plazo"
+          },
+          "campos": [
+            {
+              "nombre": "sanic_saldoinicial",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_montoabonado",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_saldoremanente",
+              "solo_lectura": true
+            },
+            {
+              "nombre": "sanic_plazo",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_cuotamensual",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_totalpagar",
+              "solo_lectura": true
+            },
+            {
+              "nombre": "sanic_fechainicio",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_fechafin",
+              "solo_lectura": true
+            }
+          ]
+        },
+        {
+          "titulo": {
+            "1033": "Plantilla y numeracion",
+            "3082": "Plantilla y numeracion"
+          },
+          "campos": [
+            {
+              "nombre": "sanic_versionplantillaid",
+              "solo_lectura": true
+            },
+            {
+              "nombre": "sanic_numeroprovisional",
+              "solo_lectura": true
+            }
+          ]
+        },
+        {
+          "titulo": {
+            "1033": "Cliente al congelar",
+            "3082": "Cliente al congelar"
+          },
+          "campos": [
+            {
+              "nombre": "sanic_instantaneanombre",
+              "solo_lectura": true
+            },
+            {
+              "nombre": "sanic_instantaneacedula",
+              "solo_lectura": true
+            },
+            {
+              "nombre": "sanic_instantaneacorreo",
+              "solo_lectura": true
+            },
+            {
+              "nombre": "sanic_instantaneacelular",
+              "solo_lectura": true
+            }
+          ]
+        }
       ]
     },
     {
       "titulo": {
-        "1033": "Montos y plazo",
-        "3082": "Montos y plazo"
+        "1033": "Tarjetas",
+        "3082": "Tarjetas"
       },
-      "campos": [
-        {"nombre": "sanic_saldoinicial", "solo_lectura": false},
-        {"nombre": "sanic_montoabonado", "solo_lectura": false},
-        {"nombre": "sanic_saldoremanente", "solo_lectura": true},
-        {"nombre": "sanic_plazo", "solo_lectura": false},
-        {"nombre": "sanic_cuotamensual", "solo_lectura": false},
-        {"nombre": "sanic_totalpagar", "solo_lectura": true},
-        {"nombre": "sanic_fechainicio", "solo_lectura": false},
-        {"nombre": "sanic_fechafin", "solo_lectura": true}
+      "secciones": [
+        {
+          "titulo": {
+            "1033": "Condiciones de tarjeta",
+            "3082": "Condiciones de tarjeta"
+          },
+          "campos": [
+            {
+              "nombre": "sanic_tipocambio",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_congelacargos",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_diapago",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_totalcordobas",
+              "solo_lectura": true
+            },
+            {
+              "nombre": "sanic_totaldolares",
+              "solo_lectura": true
+            }
+          ]
+        },
+        {
+          "titulo": {
+            "1033": "Tarjetas",
+            "3082": "Tarjetas"
+          },
+          "subgrilla": {
+            "tabla": "sanic_carp_tbl_tarjetaarreglo",
+            "lookup": "sanic_arregloid",
+            "vista": "Tarjetas del arreglo",
+            "registros_por_pagina": 10
+          }
+        }
       ]
     },
-    {
-      "titulo": {
-        "1033": "Plantilla y numeracion",
-        "3082": "Plantilla y numeracion"
-      },
-      "campos": [
-        {"nombre": "sanic_versionplantillaid", "solo_lectura": true},
-        {"nombre": "sanic_numeroprovisional", "solo_lectura": true}
-      ]
-    },
-    {
-      "titulo": {
-        "1033": "Cliente al congelar",
-        "3082": "Cliente al congelar"
-      },
-      "campos": [
-        {"nombre": "sanic_instantaneanombre", "solo_lectura": true},
-        {"nombre": "sanic_instantaneacedula", "solo_lectura": true},
-        {"nombre": "sanic_instantaneacorreo", "solo_lectura": true},
-        {"nombre": "sanic_instantaneacelular", "solo_lectura": true}
-      ]
-    }
-    ]
-   },
-   {
-    "titulo": {"1033": "Cuotas", "3082": "Cuotas"},
-    "secciones": [
     {
       "titulo": {
         "1033": "Cuotas",
         "3082": "Cuotas"
       },
-      "subgrilla": {
-        "tabla": "sanic_carp_tbl_cuota",
-        "lookup": "sanic_arregloid",
-        "vista": "Cuotas del arreglo",
-        "registros_por_pagina": 60
-      }
-    }
-    ]
-   },
-   {
-    "titulo": {"1033": "Formatos", "3082": "Formatos"},
-    "secciones": [
-    {
-      "titulo": {
-        "1033": "Formatos generados",
-        "3082": "Formatos generados"
-      },
-      "subgrilla": {
-        "tabla": "sanic_carp_tbl_generacionformato",
-        "lookup": "sanic_arregloid",
-        "vista": "Formatos generados del arreglo"
-      }
-    }
-    ]
-   },
-   {
-    "titulo": {"1033": "Cierre", "3082": "Cierre"},
-    "secciones": [
-    {
-      "titulo": {
-        "1033": "Formalizacion",
-        "3082": "Formalizacion"
-      },
-      "campos": [
-        {"nombre": "sanic_documentofirmado", "solo_lectura": false},
-        {"nombre": "sanic_fechaformalizado", "solo_lectura": true},
-        {"nombre": "sanic_formalizadoporid", "solo_lectura": true},
-        {"nombre": "sanic_fechatermino", "solo_lectura": true}
+      "secciones": [
+        {
+          "titulo": {
+            "1033": "Cuotas",
+            "3082": "Cuotas"
+          },
+          "subgrilla": {
+            "tabla": "sanic_carp_tbl_cuota",
+            "lookup": "sanic_arregloid",
+            "vista": "Cuotas del arreglo",
+            "registros_por_pagina": 60
+          }
+        }
       ]
     },
     {
       "titulo": {
-        "1033": "Descarte",
-        "3082": "Descarte"
+        "1033": "Formatos",
+        "3082": "Formatos"
       },
-      "campos": [
-        {"nombre": "sanic_motivodescarte", "solo_lectura": false},
-        {"nombre": "sanic_fechadescarte", "solo_lectura": true},
-        {"nombre": "sanic_descartadoporid", "solo_lectura": true}
+      "secciones": [
+        {
+          "titulo": {
+            "1033": "Formatos generados",
+            "3082": "Formatos generados"
+          },
+          "subgrilla": {
+            "tabla": "sanic_carp_tbl_generacionformato",
+            "lookup": "sanic_arregloid",
+            "vista": "Formatos generados del arreglo"
+          }
+        }
       ]
     },
     {
       "titulo": {
-        "1033": "Anulacion",
-        "3082": "Anulacion"
+        "1033": "Cierre",
+        "3082": "Cierre"
       },
-      "campos": [
-        {"nombre": "sanic_motivoanulacion", "solo_lectura": false},
-        {"nombre": "sanic_fechaanulacion", "solo_lectura": true},
-        {"nombre": "sanic_anuladoporid", "solo_lectura": true}
-      ]
-    },
-    {
-      "titulo": {
-        "1033": "Reapertura",
-        "3082": "Reapertura"
-      },
-      "campos": [
-        {"nombre": "sanic_motivoreapertura", "solo_lectura": false},
-        {"nombre": "sanic_fechareapertura", "solo_lectura": true},
-        {"nombre": "sanic_reabiertoporid", "solo_lectura": true},
-        {"nombre": "sanic_cantidadreaperturas", "solo_lectura": true}
+      "secciones": [
+        {
+          "titulo": {
+            "1033": "Formalizacion",
+            "3082": "Formalizacion"
+          },
+          "campos": [
+            {
+              "nombre": "sanic_documentofirmado",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_fechaformalizado",
+              "solo_lectura": true
+            },
+            {
+              "nombre": "sanic_formalizadoporid",
+              "solo_lectura": true
+            },
+            {
+              "nombre": "sanic_fechatermino",
+              "solo_lectura": true
+            }
+          ]
+        },
+        {
+          "titulo": {
+            "1033": "Descarte",
+            "3082": "Descarte"
+          },
+          "campos": [
+            {
+              "nombre": "sanic_motivodescarte",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_fechadescarte",
+              "solo_lectura": true
+            },
+            {
+              "nombre": "sanic_descartadoporid",
+              "solo_lectura": true
+            }
+          ]
+        },
+        {
+          "titulo": {
+            "1033": "Anulacion",
+            "3082": "Anulacion"
+          },
+          "campos": [
+            {
+              "nombre": "sanic_motivoanulacion",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_fechaanulacion",
+              "solo_lectura": true
+            },
+            {
+              "nombre": "sanic_anuladoporid",
+              "solo_lectura": true
+            }
+          ]
+        },
+        {
+          "titulo": {
+            "1033": "Reapertura",
+            "3082": "Reapertura"
+          },
+          "campos": [
+            {
+              "nombre": "sanic_motivoreapertura",
+              "solo_lectura": false
+            },
+            {
+              "nombre": "sanic_fechareapertura",
+              "solo_lectura": true
+            },
+            {
+              "nombre": "sanic_reabiertoporid",
+              "solo_lectura": true
+            },
+            {
+              "nombre": "sanic_cantidadreaperturas",
+              "solo_lectura": true
+            }
+          ]
+        }
       ]
     }
-    ]
-   }
   ],
   "bibliotecas": [
     "sanic_carp_wr_js_comandos"
   ],
   "eventos": [
-    {"evento": "onload", "biblioteca": "sanic_carp_wr_js_comandos", "funcion": "SanicCarp.Arreglo.alCargar", "pasar_contexto": true},
-    {"evento": "onsave", "biblioteca": "sanic_carp_wr_js_comandos", "funcion": "SanicCarp.Arreglo.alGuardar", "pasar_contexto": true}
+    {
+      "evento": "onload",
+      "biblioteca": "sanic_carp_wr_js_comandos",
+      "funcion": "SanicCarp.Arreglo.alCargar",
+      "pasar_contexto": true
+    },
+    {
+      "evento": "onsave",
+      "biblioteca": "sanic_carp_wr_js_comandos",
+      "funcion": "SanicCarp.Arreglo.alGuardar",
+      "pasar_contexto": true
+    },
+    {
+      "evento": "onchange",
+      "biblioteca": "sanic_carp_wr_js_comandos",
+      "funcion": "SanicCarp.Arreglo.alCambiarProducto",
+      "pasar_contexto": true,
+      "columna": "sanic_producto"
+    }
   ]
 }
 ```
@@ -260,3 +466,15 @@ Se restituye el `formxml` anterior desde la solución exportada. Reversible mien
 ## 8. Fuera de alcance
 
 Los botones de gesto (lote B), el respaldo de herencia de cliente y oficial en el alta (solo si el mapeo de REL-03 falla), la historia de auditoría (DA-21), las vistas y el JS.
+
+## Cambio de 1.2.0 (2026-11-28, `diseno/09` §7)
+
+- **Pestaña Tarjetas** (la segunda) con dos secciones:
+  - «Condiciones de tarjeta»: tipo de cambio, congela cargos, día de pago y los dos totales, estos de solo lectura.
+  - La subgrilla «Tarjetas» (vista «Tarjetas del arreglo», 10 por página). Su «Nuevo» abre el formulario de la tarjeta con el arreglo cargado.
+- **Script `SanicCarp.Arreglo.aplicarProducto`**, que corre al cargar y en el `onchange` de `sanic_producto`:
+  - con Préstamo, oculta la pestaña;
+  - con Tarjeta, oculta el número de producto, el abono y el provisional, deja de solo lectura y no requeridos el saldo inicial, el plazo y la moneda, y exige el tipo de cambio y el día de pago.
+
+Un requerido deshabilitado o fuera del formulario no bloquea el guardado. En el servidor, la obligatoriedad según el producto la valida el plugin (`CARP-ARR-006`, `-009`).
+
