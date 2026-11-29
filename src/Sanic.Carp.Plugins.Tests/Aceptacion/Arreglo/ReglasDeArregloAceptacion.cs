@@ -1444,10 +1444,11 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioArreglo
             var consecutivos = new ConsecutivosFalsos { ProductosDelOtro = new[] { (int)ProductoCrediticio.Tarjeta } };
 
             AssertRechaza(Act(D("sanic_numeroproducto", " zz 9 "), Previa(EstadoDeArreglo.Borrador), Persona(), consecutivos), CodigosDeError.ARR_032, "ZZ9", "tarjeta");
+            // 1.2.0 (diseno/09 5.1): el producto ya no cambia después del alta; se rechaza con CARP-ARR-033 antes de consultar nada.
             AssertRechaza(Act(D("sanic_producto", new ValorDeOpcion((int)ProductoCrediticio.Prestamo)), Previa(EstadoDeArreglo.Borrador, false, "sanic_producto", new ValorDeOpcion((int)ProductoCrediticio.Tarjeta)),
-                Persona(), consecutivos), CodigosDeError.ARR_032, "AB12", "tarjeta");
+                Persona(), consecutivos), CodigosDeError.ARR_033);
 
-            Assert.Equal(new[] { IdDelArreglo, IdDelArreglo }, consecutivos.LlamadasDeProductos.Select(l => l.Value).ToArray());
+            Assert.Equal(new[] { IdDelArreglo }, consecutivos.LlamadasDeProductos.Select(l => l.Value).ToArray());
         }
 
         [Fact]

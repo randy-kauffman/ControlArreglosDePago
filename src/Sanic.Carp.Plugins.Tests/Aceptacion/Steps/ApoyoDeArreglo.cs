@@ -61,9 +61,23 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Steps
         }
 
         /// <summary>Una versión Vigente sembrada con esa capacidad.</summary>
-        public static Guid UnaVersionVigente(EscenarioDeSteps e, int capacidad = 60)
+        public static Guid UnaVersionVigente(EscenarioDeSteps e, int capacidad = 60, ProductoCrediticio producto = ProductoCrediticio.Prestamo)
         {
-            return e.Sembrar(ConstructorDeDatos.UnaVersion(EstadoDeVersionDePlantilla.Vigente).Con("sanic_capacidad", capacidad));
+            return e.Sembrar(ConstructorDeDatos.UnaVersion(EstadoDeVersionDePlantilla.Vigente).Con("sanic_capacidad", capacidad)
+                .Con("sanic_producto", new OptionSetValue((int)producto)));
+        }
+
+        /// <summary>Un alta TC válida (diseno/09 5.1): cuota 64.03, primer pago 2026-12-10, día de pago 5, tipo de cambio 36.6243; sin número, saldos ni plazo.</summary>
+        public static Entity UnAltaTc(params object[] paresNombreValor)
+        {
+            var fila = new Entity(Arr);
+            fila["sanic_producto"] = new OptionSetValue((int)ProductoCrediticio.Tarjeta);
+            fila["sanic_cuotamensual"] = 64.03m;
+            fila["sanic_fechainicio"] = Fecha(2026, 12, 10);
+            fila["sanic_tipocambio"] = 36.6243m;
+            fila["sanic_diapago"] = 5;
+            for (int i = 0; i < paresNombreValor.Length; i += 2) fila[(string)paresNombreValor[i]] = paresNombreValor[i + 1];
+            return fila;
         }
 
         public static Guid UnCliente(EscenarioDeSteps e)

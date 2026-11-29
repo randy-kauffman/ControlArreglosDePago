@@ -42,14 +42,14 @@ namespace Sanic.Carp.Plugins.Steps
         {
             new RegistroEsperado("Create", EtapaDelPipeline.PostOperation, false, 10, new[] { TablasDelArea.Arreglo }, null, null),
             new RegistroEsperado("Update", EtapaDelPipeline.PostOperation, false, 10, new[] { TablasDelArea.Arreglo },
-                new[] { "sanic_plazo", "sanic_cuotamensual", "sanic_fechainicio", "sanic_saldoinicial", "sanic_montoabonado" }, null)
+                new[] { "sanic_plazo", "sanic_cuotamensual", "sanic_fechainicio", "sanic_saldoinicial", "sanic_montoabonado", "sanic_diapago" }, null)
         });
 
         // Las 10 columnas del diseno (2.5, paso 1) y las 3 de la cuota que se comparan (S-22).
         private static readonly IReadOnlyList<string> ColumnasDelArreglo = new ReadOnlyCollection<string>(new[]
         {
             "sanic_nombre", "statecode", "statuscode", "sanic_fechacongelamiento", "sanic_plazo", "sanic_cuotamensual", "sanic_fechainicio", "sanic_saldoinicial",
-            "sanic_montoabonado", "ownerid"
+            "sanic_montoabonado", "ownerid", "sanic_producto", "sanic_diapago"
         });
 
         private static readonly IReadOnlyList<string> ColumnasDeLaCuota = new ReadOnlyCollection<string>(new[] { "sanic_numero", "sanic_fechavencimiento", "sanic_monto" });
@@ -74,8 +74,12 @@ namespace Sanic.Carp.Plugins.Steps
             // El pre-update ya rechazo el cambio de una persona en un arreglo inactivo o congelado: aqui solo se termina.
             if (esUpdate && (Estado(valores) != Estados.Activo || Valor(valores, "sanic_fechacongelamiento") != null)) return;
 
-            var plan = ReglasDeArreglo.PlanificarCalendario(Monto(Valor(valores, "sanic_saldoinicial")), Monto(Valor(valores, "sanic_montoabonado")),
-                Monto(Valor(valores, "sanic_cuotamensual")), Valor(valores, "sanic_plazo") as int?, Valor(valores, "sanic_fechainicio") as DateTime?);
+            // diseno/09 D-46: un arreglo de tarjeta vence por día de pago y, sin plazo (sin tarjetas), no tiene calendario.
+            var plan = ReglasDeArreglo.EsTarjeta(Valor(valores, "sanic_producto"))
+                ? ReglasDeArreglo.PlanificarCalendarioDeTarjeta(Monto(Valor(valores, "sanic_saldoinicial")), Monto(Valor(valores, "sanic_cuotamensual")),
+                    Valor(valores, "sanic_plazo") as int?, Valor(valores, "sanic_fechainicio") as DateTime?, Valor(valores, "sanic_diapago") as int?)
+                : ReglasDeArreglo.PlanificarCalendario(Monto(Valor(valores, "sanic_saldoinicial")), Monto(Valor(valores, "sanic_montoabonado")),
+                    Monto(Valor(valores, "sanic_cuotamensual")), Valor(valores, "sanic_plazo") as int?, Valor(valores, "sanic_fechainicio") as DateTime?);
             if (!plan.Ok) throw plan.Error;
 
             if (esUpdate)

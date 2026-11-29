@@ -1070,7 +1070,7 @@ Un `EsEscrituraDelSistema` termina el step sin reglas (DC-03). Para una persona:
 
 No se valida si ya hay otro Borrador del mismo crédito: se permiten varios (decidido el 2026-10-10, OA-6, opción A); la clave K-02 admite varios con número vacío (spike 2). **Decidido por el usuario el 2026-11-04 (D-43): el número de crédito es único entre productos (en BAC un número nunca es a la vez préstamo y tarjeta).** La numeración (D-09) y la clave K-02 conservan el producto, sin efecto práctico; el paso 4 impide que un número figure con dos productos, y la regla de un solo Vigente por crédito mira solo el número.
 
-#### `ArregloCalendarioStep` — Create · PostOperation · **síncrono** · orden 10 · sin filtro; y Update · PostOperation · síncrono · orden 10 · filtro `sanic_plazo,sanic_cuotamensual,sanic_fechainicio,sanic_saldoinicial,sanic_montoabonado`
+#### `ArregloCalendarioStep` — Create · PostOperation · **síncrono** · orden 10 · sin filtro; y Update · PostOperation · síncrono · orden 10 · filtro `sanic_plazo,sanic_cuotamensual,sanic_fechainicio,sanic_saldoinicial,sanic_montoabonado,sanic_diapago`
 
 Una sola clase, dos registros. Corre como SYSTEM (el Oficial no tiene Create ni Delete sobre Cuota, D-26).
 
@@ -1203,6 +1203,7 @@ La reapertura de un arreglo Terminado sobre un registro inactivo dependía de V-
 | `CARP-ARR-030` | Este crédito ya tiene un arreglo vigente ({numero}). Anúlelo antes de formalizar otro. |
 | `CARP-ARR-031` | Este crédito ya tiene un arreglo vigente ({numero}). No se puede reabrir este arreglo mientras el crédito tenga otro vigente. |
 | `CARP-ARR-032` | El número {numero} ya está registrado como {producto} en otro arreglo. Revise el producto o el número. |
+| `CARP-ARR-033` | El producto de un arreglo no se cambia. Descarte este borrador y registre uno nuevo con el producto correcto. |
 
 La clave K-02 es la última barrera ante dos formalizaciones simultáneas: la plataforma rechaza la segunda (412 en el Web API, spike 2) y el oficial reintenta. Esa rama no se prueba en unitarias sino en Dev (V-1 a V-7 más la prueba de humo de formalización concurrente).
 
@@ -2176,7 +2177,7 @@ Nombre del step: `STEP - CARP - <tabla> - <mensaje> - <etapa> - <clase>` (DC-23)
 | S-19 | `ArregloCrearStep` | Create | `t_arreglo` | PreOperation | 10 | — | — |
 | S-20 | `ArregloCalendarioStep` | Create | `t_arreglo` | **PostOperation** | 10 | — | — |
 | S-21 | `ArregloActualizarStep` | Update | `t_arreglo` | PreOperation | 10 | — (a propósito) | 2.6 |
-| S-22 | `ArregloCalendarioStep` | Update | `t_arreglo` | **PostOperation** | 10 | `sanic_plazo,sanic_cuotamensual,sanic_fechainicio,sanic_saldoinicial,sanic_montoabonado` | — |
+| S-22 | `ArregloCalendarioStep` | Update | `t_arreglo` | **PostOperation** | 10 | `sanic_plazo,sanic_cuotamensual,sanic_fechainicio,sanic_saldoinicial,sanic_montoabonado,sanic_diapago` | — |
 | S-23 | `CuotaActualizarStep` | Update | `t_cuota` | PreOperation | 10 | — (a propósito) | 2.7 |
 | S-24 | `CuotaTerminarArregloStep` | Update | `t_cuota` | **PostOperation** | 20 | `sanic_fechapago,sanic_montopagado` | — |
 | S-25 | `VersionPlantillaCrearStep` | Create | `t_versionplantilla` | PreOperation | 10 | — | — |

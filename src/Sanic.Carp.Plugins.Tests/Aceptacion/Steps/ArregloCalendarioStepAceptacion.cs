@@ -31,6 +31,63 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Steps
             return Escenario();
         }
 
+        // ---- 1.2.0: arreglo de tarjeta (diseno/09 5.1 y D-46)
+
+        [Fact]
+        public void PA12_CAL_01_UnTcRecienCreado_NoTieneCuotas()
+        {
+            var e = SoloCalendario();
+            UnaVersionVigente(e, 48, ProductoCrediticio.Tarjeta);
+
+            var id = e.ComoOficial.Create(UnAltaTc());
+
+            Assert.Empty(CuotasDe(e, id));
+            Assert.Equal((int)Moneda.Dolares, ((OptionSetValue)Valor(e, id, "sanic_moneda")).Value);
+        }
+
+        [Fact]
+        public void PA12_CAL_02_CuandoElSistemaFijaSaldoYPlazo_CreaElCalendarioPorDiaDePago()
+        {
+            var e = SoloCalendario();
+            UnaVersionVigente(e, 48, ProductoCrediticio.Tarjeta);
+            var id = e.ComoOficial.Create(UnAltaTc());
+
+            e.ComoSistema.Update(new Entity(Arr, id) { ["sanic_saldoinicial"] = 768.36m, ["sanic_plazo"] = 12 });
+
+            var cuotas = CuotasDe(e, id);
+            Assert.Equal(12, cuotas.Count);
+            Assert.Equal(Fecha(2026, 12, 10), (DateTime)cuotas[0]["sanic_fechavencimiento"]);
+            Assert.Equal(Fecha(2027, 1, 5), (DateTime)cuotas[1]["sanic_fechavencimiento"]);
+            Assert.Equal(Fecha(2027, 11, 5), (DateTime)cuotas[11]["sanic_fechavencimiento"]);
+        }
+
+        [Fact]
+        public void PA12_CAL_03_CambiarElDiaDePago_RehaceElCalendario()
+        {
+            var e = SoloCalendario();
+            UnaVersionVigente(e, 48, ProductoCrediticio.Tarjeta);
+            var id = e.ComoOficial.Create(UnAltaTc());
+            e.ComoSistema.Update(new Entity(Arr, id) { ["sanic_saldoinicial"] = 768.36m, ["sanic_plazo"] = 12 });
+
+            e.ComoSistema.Update(new Entity(Arr, id) { ["sanic_diapago"] = 20 });
+
+            Assert.Equal(Fecha(2027, 1, 20), (DateTime)CuotasDe(e, id)[1]["sanic_fechavencimiento"]);
+        }
+
+        [Fact]
+        public void PA12_CAL_04_SinPlazo_SeBorranLasCuotasQueHabia()
+        {
+            // Al quitar la última tarjeta el sistema deja el plazo vacío (diseno/09 5.2): un TC sin tarjetas no tiene calendario.
+            var e = SoloCalendario();
+            UnaVersionVigente(e, 48, ProductoCrediticio.Tarjeta);
+            var id = e.ComoOficial.Create(UnAltaTc());
+            e.ComoSistema.Update(new Entity(Arr, id) { ["sanic_saldoinicial"] = 768.36m, ["sanic_plazo"] = 12 });
+
+            e.ComoSistema.Update(new Entity(Arr, id) { ["sanic_saldoinicial"] = 0m, ["sanic_plazo"] = null });
+
+            Assert.Empty(CuotasDe(e, id));
+        }
+
         [Fact]
         public void PA_CAL_01_RecienCreado_CreaLasCuotas_ConNombreNumeroFechaYMonto()
         {
@@ -238,7 +295,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Steps
             var lectura = Assert.Single(ConsultasDe(e, Arr), c => !(c.Columnas.Count == 1 && c.Columnas[0] == "sanic_producto"));
             Assert.Equal(e.Almacen.IdDeSystem, lectura.Identidad);
             Assert.False(lectura.TodasLasColumnas);
-            Assert.Equal(Ordenadas(new[] { "sanic_nombre", "statecode", "statuscode", "sanic_fechacongelamiento", "sanic_plazo", "sanic_cuotamensual", "sanic_fechainicio", "sanic_saldoinicial", "sanic_montoabonado", "ownerid" }),
+            Assert.Equal(Ordenadas(new[] { "sanic_nombre", "statecode", "statuscode", "sanic_fechacongelamiento", "sanic_plazo", "sanic_cuotamensual", "sanic_fechainicio", "sanic_saldoinicial", "sanic_montoabonado", "ownerid", "sanic_producto", "sanic_diapago" }),   // + 2 de 1.2.0 (D-46)
                 Ordenadas(lectura.Columnas));
         }
 

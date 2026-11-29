@@ -65,6 +65,40 @@ namespace Sanic.Carp.Plugins.Dominio.Calendario
             return fechaInicio.Date.AddMonths(numero - 1);
         }
 
+        /// <summary>
+        /// El calendario de un arreglo de tarjeta (diseno/09 D-46): la cuota 1 vence en <paramref name="fechaInicio"/>; desde la 2, el <paramref name="diaPago"/> de cada mes siguiente
+        /// (topado en el último día del mes). La cuota 2 cae SIEMPRE en el mes siguiente al del primer pago, aunque el día de pago sea anterior al de la fecha de inicio.
+        /// </summary>
+        public static IReadOnlyList<CuotaDeCalendario> GenerarDeTarjeta(DateTime fechaInicio, int diaPago, int plazo, decimal cuotaMensual, decimal montoUltimaCuota)
+        {
+            ValidarPlazo(plazo);
+            ValidarDia(diaPago);
+            var cuotas = new CuotaDeCalendario[plazo];
+            for (int n = 1; n <= plazo; n++)
+                cuotas[n - 1] = new CuotaDeCalendario(n, VencimientoDeTarjeta(fechaInicio, diaPago, n), n == plazo ? montoUltimaCuota : cuotaMensual);
+            return cuotas;
+        }
+
+        /// <summary>El vencimiento de la última cuota de un arreglo de tarjeta (<see cref="GenerarDeTarjeta"/>).</summary>
+        public static DateTime FechaFinDeTarjeta(DateTime fechaInicio, int diaPago, int plazo)
+        {
+            ValidarPlazo(plazo);
+            ValidarDia(diaPago);
+            return VencimientoDeTarjeta(fechaInicio, diaPago, plazo);
+        }
+
+        private static DateTime VencimientoDeTarjeta(DateTime fechaInicio, int diaPago, int numero)
+        {
+            if (numero == 1) return fechaInicio.Date;
+            var mes = new DateTime(fechaInicio.Year, fechaInicio.Month, 1).AddMonths(numero - 1);
+            return new DateTime(mes.Year, mes.Month, Math.Min(diaPago, DateTime.DaysInMonth(mes.Year, mes.Month)));
+        }
+
+        private static void ValidarDia(int diaPago)
+        {
+            if (diaPago < 1 || diaPago > 31) throw new ArgumentOutOfRangeException(nameof(diaPago), diaPago, "El día de pago debe estar entre 1 y 31.");
+        }
+
         private static void ValidarPlazo(int plazo)
         {
             if (plazo < 1 || plazo > PlazoMaximo)

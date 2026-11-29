@@ -60,7 +60,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Steps
             var actualizar = (BaseDeStep)Activator.CreateInstance(TipoDe("ArregloActualizarStep"));
 
             var update = Assert.Single(calendario.RegistrosEsperados, r => r.Mensaje == "Update");
-            Assert.Equal(new[] { "sanic_cuotamensual", "sanic_fechainicio", "sanic_montoabonado", "sanic_plazo", "sanic_saldoinicial" }, update.Filtro.OrderBy(c => c, StringComparer.Ordinal).ToArray());
+            Assert.Equal(new[] { "sanic_cuotamensual", "sanic_diapago", "sanic_fechainicio", "sanic_montoabonado", "sanic_plazo", "sanic_saldoinicial" }, update.Filtro.OrderBy(c => c, StringComparer.Ordinal).ToArray());
             Assert.False(update.LlevaPreImagen);
             var create = Assert.Single(calendario.RegistrosEsperados, r => r.Mensaje == "Create");
             Assert.Empty(create.Filtro);

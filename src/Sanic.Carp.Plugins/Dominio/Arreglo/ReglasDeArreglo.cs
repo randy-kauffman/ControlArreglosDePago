@@ -102,6 +102,28 @@ namespace Sanic.Carp.Plugins.Dominio.Arreglo
         private const string ColFechaTermino = "sanic_fechatermino";
         private const string ColVersion = "sanic_versionplantillaid";
         private const string ColConversacion = "sanic_conversacionid";
+        private const string ColMoneda = "sanic_moneda";
+        private const string ColTipoCambio = "sanic_tipocambio";
+        private const string ColDiaPago = "sanic_diapago";
+        private const string ColTotalCordobas = "sanic_totalcordobas";
+        private const string ColTotalDolares = "sanic_totaldolares";
+
+        // diseno/09 4.3: en un arreglo de Tarjeta estas columnas las escribe el sistema (o quedan vacías, D-54); la moneda es Dólares y el abono 0, y mandar
+        // exactamente esos valores no es una violación.
+        private static readonly IReadOnlyList<string> SoloSistemaEnTarjeta = new ReadOnlyCollection<string>(new[]
+        {
+            "sanic_numeroproducto", "sanic_moneda", "sanic_saldoinicial", "sanic_montoabonado", "sanic_plazo"
+        });
+
+        private static bool EsElValorDelSistemaEnTarjeta(string columna, object valor)
+        {
+            if (valor == null) return true;
+            var texto = valor as string;
+            if (texto != null) return texto.Trim().Length == 0;
+            if (string.Equals(columna, ColMoneda, StringComparison.Ordinal)) return Entero(valor) == (int)Moneda.Dolares;
+            if (string.Equals(columna, ColMontoAbonado, StringComparison.Ordinal)) return Monto(valor) == 0m;
+            return false;
+        }
         private const string TablaDeUsuarios = "systemuser";
 
         private enum Gesto
@@ -191,6 +213,39 @@ namespace Sanic.Carp.Plugins.Dominio.Arreglo
         }
 
         /// <summary>
+        /// El calendario de un arreglo de tarjeta (diseno/09 D-46, D-47): sin plazo (todavía sin tarjetas) no hay calendario y el plan es vacío. Con plazo, faltantes ⇒ <c>CARP-ARR-006</c> en este orden:
+        /// <c>sanic_saldoinicial</c>, <c>sanic_cuotamensual</c>, <c>sanic_fechainicio</c>, <c>sanic_diapago</c>; montos con abono 0 (D-49) y vencimientos de <see cref="GeneradorDeCalendario.GenerarDeTarjeta"/>.
+        /// </summary>
+        public static PlanDeCalendario PlanificarCalendarioDeTarjeta(decimal? saldoInicial, decimal? cuotaMensual, int? plazo, DateTime? fechaInicio, int? diaPago)
+        {
+            if (!plazo.HasValue) return PlanDeCalendario.Exito(new CuotaDeCalendario[0]);
+            var faltan = new List<string>();
+            if (!saldoInicial.HasValue) faltan.Add(ColSaldoInicial);
+            if (!cuotaMensual.HasValue) faltan.Add(ColCuotaMensual);
+            if (!fechaInicio.HasValue) faltan.Add(ColFechaInicio);
+            if (!diaPago.HasValue) faltan.Add(ColDiaPago);
+            if (faltan.Count > 0) return PlanDeCalendario.Fallo(CodigosDeError.ARR_006.Crear(Lista(faltan)));
+            if (plazo.Value < 1 || plazo.Value > GeneradorDeCalendario.PlazoMaximo)
+                throw new ArgumentOutOfRangeException(nameof(plazo), plazo.Value, "El plazo debe estar entre 1 y " + GeneradorDeCalendario.PlazoMaximo.ToString(CultureInfo.InvariantCulture) + ".");
+
+            var montos = ReglasDeMontos.Calcular(saldoInicial.Value, 0m, cuotaMensual.Value, plazo.Value);
+            if (!montos.Ok) return PlanDeCalendario.Fallo(montos.Error);
+            var vencimientos = GeneradorDeCalendario.GenerarDeTarjeta(fechaInicio.Value, diaPago.Value, plazo.Value, cuotaMensual.Value, montos.MontoUltimaCuota);
+            var montosDeCuotas = montos.MontosDeCuotas();
+            var cuotas = new List<CuotaDeCalendario>();
+            for (int i = 0; i < vencimientos.Count; i++)
+                cuotas.Add(new CuotaDeCalendario(vencimientos[i].Numero, vencimientos[i].FechaVencimiento, montosDeCuotas[i]));
+            return PlanDeCalendario.Exito(cuotas);
+        }
+
+        /// <summary>¿El valor es el producto Tarjeta? (<c>ValorDeOpcion</c> o <c>int</c>).</summary>
+        public static bool EsTarjeta(object producto)
+        {
+            var valor = Entero(producto);
+            return valor.HasValue && valor.Value == (int)ProductoCrediticio.Tarjeta;
+        }
+
+        /// <summary>
         /// Evalúa UN alta (<c>ArregloCrearStep</c>, 2.5, pasos 1 a 10; firma de 4.4). Nunca devuelve <c>null</c> ni lanza por una regla de negocio (eso es <see cref="ResultadoDeEvaluacion.Rechazar"/>); lanza
         /// <see cref="ArgumentNullException"/> si algún argumento es nulo. <paramref name="versionesVigentes"/> son las versiones con <c>sanic_estado</c> Vigente y <c>statecode</c> 0 (el step las lee con SYSTEM
         /// SOLO si quien escribe no es el sistema). El resultado, permitido, trae en <c>Escribir</c> lo que el step pone en el <c>Target</c>.
@@ -249,6 +304,9 @@ namespace Sanic.Carp.Plugins.Dominio.Arreglo
             }
             if (soloSistema.Count > 0) return ResultadoDeEvaluacion.Rechazar(CodigosDeError.ARR_009.Crear(Lista(soloSistema)));
 
+            // diseno/09 5.1: un arreglo de Tarjeta tiene su propia alta (sin número, saldos ni plazo).
+            if (EsTarjeta(Valor(target, ColProducto))) return EvaluarAltaDeTarjeta(target, versionesVigentes);
+
             // Paso 3: obligatorias para poder calcular.
             var numeroDeProducto = NormalizadorDeTexto.NumeroDeProducto(Valor(target, ColNumeroProducto) as string);
             var saldoInicial = Monto(Valor(target, ColSaldoInicial));
@@ -300,6 +358,44 @@ namespace Sanic.Carp.Plugins.Dominio.Arreglo
             if (Valor(target, ColConversacion) != null && Valor(target, ColCanalDeOrigen) == null)
                 escribir[ColCanalDeOrigen] = new ValorDeOpcion((int)CanalDeOrigen.Correo);
 
+            return ResultadoDeEvaluacion.Permitir(escribir);
+        }
+
+        /// <summary>
+        /// Alta de un arreglo de Tarjeta (diseno/09 5.1), después de los pasos 0 a 2 del alta común. (a) <see cref="SoloSistemaEnTarjeta"/> con un valor que no es el del sistema ⇒ <c>CARP-ARR-009</c>
+        /// nombrándolas. (b) Obligatorias ⇒ <c>CARP-ARR-006</c>: <c>sanic_cuotamensual</c>, <c>sanic_fechainicio</c>, <c>sanic_tipocambio</c>, <c>sanic_diapago</c>. (c) Versión Vigente del producto: ninguna ⇒
+        /// <c>-001</c>, más de una ⇒ <c>-002</c>. (d) Cuota no positiva ⇒ <c>-007</c>. Escribe la versión, Dólares, abono 0, saldo inicial y totales en 0 (nace sin tarjetas), 0 reaperturas y el canal
+        /// como el alta común. Sin plazo ni calendario: los fija el sistema al agregar tarjetas (5.2).
+        /// </summary>
+        private static ResultadoDeEvaluacion EvaluarAltaDeTarjeta(IReadOnlyDictionary<string, object> target, IReadOnlyList<VersionVigente> versionesVigentes)
+        {
+            var delSistema = PreImagenDeActualizacion.Where(c => SoloSistemaEnTarjeta.Contains(c) && !EsElValorDelSistemaEnTarjeta(c, Valor(target, c))).ToList();
+            if (delSistema.Count > 0) return ResultadoDeEvaluacion.Rechazar(CodigosDeError.ARR_009.Crear(Lista(delSistema)));
+
+            var cuotaMensual = Monto(Valor(target, ColCuotaMensual));
+            var faltan = new List<string>();
+            if (!cuotaMensual.HasValue) faltan.Add(ColCuotaMensual);
+            if (!Fecha(Valor(target, ColFechaInicio)).HasValue) faltan.Add(ColFechaInicio);
+            if (!Monto(Valor(target, ColTipoCambio)).HasValue) faltan.Add(ColTipoCambio);
+            if (!EnteroPlano(Valor(target, ColDiaPago)).HasValue) faltan.Add(ColDiaPago);
+            if (faltan.Count > 0) return ResultadoDeEvaluacion.Rechazar(CodigosDeError.ARR_006.Crear(Lista(faltan)));
+
+            if (versionesVigentes.Count == 0) return ResultadoDeEvaluacion.Rechazar(CodigosDeError.ARR_001.Crear());
+            if (versionesVigentes.Count > 1) return ResultadoDeEvaluacion.Rechazar(CodigosDeError.ARR_002.Crear());
+            if (cuotaMensual.Value <= 0m) return ResultadoDeEvaluacion.Rechazar(CodigosDeError.ARR_007.Crear());
+
+            var escribir = new Dictionary<string, object>(StringComparer.Ordinal)
+            {
+                { ColVersion, new ReferenciaDeEntidad(Columnas.TablaVersionDePlantilla, versionesVigentes[0].Id) },
+                { ColMoneda, new ValorDeOpcion((int)Moneda.Dolares) },
+                { ColMontoAbonado, 0m },
+                { ColSaldoInicial, 0m },
+                { ColTotalCordobas, 0m },
+                { ColTotalDolares, 0m },
+                { ColCantidadReaperturas, 0 }
+            };
+            if (Valor(target, ColConversacion) != null && Valor(target, ColCanalDeOrigen) == null)
+                escribir[ColCanalDeOrigen] = new ValorDeOpcion((int)CanalDeOrigen.Correo);
             return ResultadoDeEvaluacion.Permitir(escribir);
         }
 
@@ -476,6 +572,14 @@ namespace Sanic.Carp.Plugins.Dominio.Arreglo
             {
                 case Gesto.Formalizar:
                 {
+                    // diseno/09 5.3 y D-54: un arreglo de Tarjeta no tiene número de arreglo ni provisional; solo exige el congelamiento.
+                    if (EsTarjeta(Valor(preImagen, ColProducto)))
+                    {
+                        if (Valor(preImagen, ColCongelamiento) == null) return ResultadoDeEvaluacion.Rechazar(CodigosDeError.ARR_019.Crear());
+                        escribir[ColFormalizadoPor] = actor;
+                        escribir[ColFechaFormalizado] = ahora;
+                        break;
+                    }
                     var provisional = EnteroPlano(Valor(preImagen, ColNumeroProvisional));
                     if (Valor(preImagen, ColCongelamiento) == null || !provisional.HasValue) return ResultadoDeEvaluacion.Rechazar(CodigosDeError.ARR_019.Crear());
 
@@ -616,6 +720,11 @@ namespace Sanic.Carp.Plugins.Dominio.Arreglo
                 if (datos.Count > 0) return ResultadoDeEvaluacion.Rechazar(CodigosDeError.ARR_011.Crear(Lista(datos)));
             }
 
+            // 2b. diseno/09 5.1 (decisión de 1.2.0): el producto no cambia después del alta; préstamo y tarjeta tienen datos distintos.
+            if (Cambio(pedido, ColProducto)) return ResultadoDeEvaluacion.Rechazar(CodigosDeError.ARR_033.Crear());
+
+            if (EsTarjeta(Valor(preImagen, ColProducto))) return EvaluarEdicionDeTarjeta(pedido);
+
             var escribir = new Dictionary<string, object>(StringComparer.Ordinal);
 
             // 3. El numero de producto, normalizado; sin contenido no sirve para calcular.
@@ -677,6 +786,34 @@ namespace Sanic.Carp.Plugins.Dominio.Arreglo
             if ((cambioMontos || Cambio(pedido, ColFechaInicio)) && pedido.Lecturas.TienePagos(pedido.ArregloId))
                 return ResultadoDeEvaluacion.Rechazar(CodigosDeError.ARR_021.Crear());
 
+            return Cerrar(pedido, escribir);
+        }
+
+        /// <summary>
+        /// Edición de un arreglo de Tarjeta (diseno/09 5.1), después de los pasos 1 y 2 comunes. (a) Cambió una de <see cref="SoloSistemaEnTarjeta"/> a un valor que no es el del sistema ⇒
+        /// <c>CARP-ARR-009</c>. (b) Cambió a vacío <c>sanic_cuotamensual</c>, <c>sanic_fechainicio</c>, <c>sanic_tipocambio</c> o <c>sanic_diapago</c> ⇒ <c>CARP-ARR-006</c>; cuota no positiva ⇒ <c>-007</c>.
+        /// (c) Si cambió la fecha de inicio, el día de pago o la fecha fin y hay plazo, escribe <c>sanic_fechafin</c> = <see cref="GeneradorDeCalendario.FechaFinDeTarjeta"/>. (d) Cambio del calendario
+        /// (cuota, fecha de inicio, día de pago o tipo de cambio) con pagos ⇒ <c>-021</c>. Los montos y el plazo no se validan aquí: los recalcula el sistema desde las tarjetas (5.2 punto 4).
+        /// </summary>
+        private static ResultadoDeEvaluacion EvaluarEdicionDeTarjeta(PedidoDeActualizacion pedido)
+        {
+            var delSistema = PreImagenDeActualizacion.Where(c => SoloSistemaEnTarjeta.Contains(c) && Cambio(pedido, c) && !EsElValorDelSistemaEnTarjeta(c, Valor(pedido.Target, c))).ToList();
+            if (delSistema.Count > 0) return ResultadoDeEvaluacion.Rechazar(CodigosDeError.ARR_009.Crear(Lista(delSistema)));
+
+            var vacias = new[] { ColCuotaMensual, ColFechaInicio, ColTipoCambio, ColDiaPago }.Where(c => Cambio(pedido, c) && Valor(pedido.Target, c) == null).ToList();
+            if (vacias.Count > 0) return ResultadoDeEvaluacion.Rechazar(CodigosDeError.ARR_006.Crear(Lista(vacias)));
+            var cuota = Monto(Efectivo(pedido, ColCuotaMensual));
+            if (Cambio(pedido, ColCuotaMensual) && cuota.HasValue && cuota.Value <= 0m) return ResultadoDeEvaluacion.Rechazar(CodigosDeError.ARR_007.Crear());
+
+            var escribir = new Dictionary<string, object>(StringComparer.Ordinal);
+            var plazo = EnteroPlano(Efectivo(pedido, ColPlazo));
+            var fechaInicio = Fecha(Efectivo(pedido, ColFechaInicio));
+            var diaPago = EnteroPlano(Efectivo(pedido, ColDiaPago));
+            if ((Cambio(pedido, ColFechaInicio) || Cambio(pedido, ColDiaPago) || Cambio(pedido, ColFechaFin)) && plazo.HasValue && fechaInicio.HasValue && diaPago.HasValue)
+                escribir[ColFechaFin] = GeneradorDeCalendario.FechaFinDeTarjeta(fechaInicio.Value, diaPago.Value, plazo.Value);
+
+            var cambiaElCalendario = Cambio(pedido, ColCuotaMensual) || Cambio(pedido, ColFechaInicio) || Cambio(pedido, ColDiaPago) || Cambio(pedido, ColTipoCambio);
+            if (cambiaElCalendario && pedido.Lecturas.TienePagos(pedido.ArregloId)) return ResultadoDeEvaluacion.Rechazar(CodigosDeError.ARR_021.Crear());
             return Cerrar(pedido, escribir);
         }
 
