@@ -38,3 +38,6 @@ __pycache__/
 material/Formulario de Arreglos de Pagos TC.xlsx
 material/ARP-TC_v01_entorno.xlsx
 material/~$*
+
+# Formatos generados en Dev con la plantilla TC del entorno: traen el correo real del área (repo público)
+pruebas-humo/tanda5/evidencia/*.xlsx

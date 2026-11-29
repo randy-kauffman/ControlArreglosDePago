@@ -1,0 +1,52 @@
+{
+ "filas": [
+  {
+   "clave": "cliente-tc",
+   "conjunto": "sanic_carp_tbl_clientes",
+   "id": "b612c934-afeb-f111-84e8-000d3a59d357",
+   "nota": "HUMO TC"
+  },
+  {
+   "clave": "arreglo-tc-1",
+   "conjunto": "sanic_carp_tbl_arreglos",
+   "id": "b712c934-afeb-f111-84e8-000d3a59d357",
+   "nota": "HUMO TC"
+  },
+  {
+   "clave": "tarjeta-HUMO TC 0001",
+   "conjunto": "sanic_carp_tbl_tarjetaarreglos",
+   "id": "b912c934-afeb-f111-84e8-000d3a59d357",
+   "nota": "HUMO TC"
+  },
+  {
+   "clave": "tarjeta-HUMO TC 0002",
+   "conjunto": "sanic_carp_tbl_tarjetaarreglos",
+   "id": "bd12c934-afeb-f111-84e8-000d3a59d357",
+   "nota": "HUMO TC"
+  },
+  {
+   "clave": "tarjeta-HUMO TC 0003",
+   "conjunto": "sanic_carp_tbl_tarjetaarreglos",
+   "id": "95b3823b-afeb-f111-84e8-000d3a59d357",
+   "nota": "HUMO TC"
+  },
+  {
+   "clave": "arreglo-tc-22",
+   "conjunto": "sanic_carp_tbl_arreglos",
+   "id": "81299047-afeb-f111-84e8-000d3a59d357",
+   "nota": "HUMO TC"
+  },
+  {
+   "clave": "tarjeta-HUMO TC 0001",
+   "conjunto": "sanic_carp_tbl_tarjetaarreglos",
+   "id": "83299047-afeb-f111-84e8-000d3a59d357",
+   "nota": "HUMO TC"
+  },
+  {
+   "clave": "prestamo-regresion",
+   "conjunto": "sanic_carp_tbl_arreglos",
+   "id": "8a299047-afeb-f111-84e8-000d3a59d357",
+   "nota": "HUMO TC"
+  }
+ ]
+}

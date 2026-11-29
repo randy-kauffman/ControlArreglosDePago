@@ -1,0 +1,258 @@
+[
+ {
+  "paso": "1a cliente HUMO (admin)",
+  "ok": true,
+  "esperado": 201,
+  "obtenido": 201
+ },
+ {
+  "paso": "1b alta TC como Oficial",
+  "ok": true,
+  "esperado": 201,
+  "obtenido": 201
+ },
+ {
+  "paso": "1c nace en dólares, saldo 0, sin plazo ni cuotas",
+  "ok": true,
+  "esperado": "USD/0/None/0",
+  "obtenido": {
+   "statuscode": 1,
+   "sanic_saldoinicial": 0.0,
+   "sanic_fechacongelamiento": null,
+   "sanic_totaldolares": 0.0,
+   "sanic_totalcordobas": 0.0,
+   "sanic_carp_tbl_arregloid": "b712c934-afeb-f111-84e8-000d3a59d357",
+   "sanic_numeroarreglo": null,
+   "statecode": 0,
+   "sanic_moneda": 159460002,
+   "sanic_numeroprovisional": null,
+   "sanic_plazo": null,
+   "sanic_nombre": "ARR-001091",
+   "sanic_fechafin": null
+  }
+ },
+ {
+  "paso": "2 generar sin tarjetas: GEN-013 sin código",
+  "ok": false,
+  "esperado": "4xx",
+  "obtenido": [
+   400,
+   "CARP-GEN-013: El arreglo de tarjeta no tiene tarjetas. Agregue al menos una antes de generar el formato."
+  ]
+ },
+ {
+  "paso": "3.1 tarjeta 1 como Oficial",
+  "ok": true,
+  "esperado": 201,
+  "obtenido": 201
+ },
+ {
+  "paso": "3.2 tarjeta 2 como Oficial",
+  "ok": true,
+  "esperado": 201,
+  "obtenido": 201
+ },
+ {
+  "paso": "3.3 tarjeta 3 como Oficial",
+  "ok": true,
+  "esperado": 201,
+  "obtenido": 201
+ },
+ {
+  "paso": "3.4 saldo 766.82, plazo 12, totales y 12 cuotas",
+  "ok": true,
+  "esperado": "766.82/12/12",
+  "obtenido": {
+   "statuscode": 1,
+   "sanic_saldoinicial": 766.82,
+   "sanic_fechacongelamiento": null,
+   "sanic_totaldolares": 603.0,
+   "sanic_totalcordobas": 6000.0,
+   "sanic_carp_tbl_arregloid": "b712c934-afeb-f111-84e8-000d3a59d357",
+   "sanic_numeroarreglo": null,
+   "statecode": 0,
+   "sanic_moneda": 159460002,
+   "sanic_numeroprovisional": null,
+   "sanic_plazo": 12,
+   "sanic_nombre": "ARR-001091",
+   "sanic_fechafin": "2027-11-05",
+   "cuotas": 12
+  }
+ },
+ {
+  "paso": "3.5 calendario: 2026-12-10, 2027-01-05 ... 2027-11-05",
+  "ok": true,
+  "esperado": "fechas",
+  "obtenido": [
+   "2026-12-10",
+   "2027-01-05",
+   "2027-11-05"
+  ]
+ },
+ {
+  "paso": "3.6 la tercera: orden 3, código -T03, número normalizado, dolarizado 383.41",
+  "ok": true,
+  "esperado": "3/-T03",
+  "obtenido": {
+   "sanic_saldodolarizado": 383.41,
+   "sanic_orden": 3,
+   "sanic_carp_tbl_tarjetaarregloid": "95b3823b-afeb-f111-84e8-000d3a59d357",
+   "sanic_numerotarjeta": "HUMOTC0003",
+   "sanic_nombre": "ARR-001091-T03"
+  }
+ },
+ {
+  "paso": "4a número repetido en el arreglo: TAR-004",
+  "ok": true,
+  "esperado": "4xx",
+  "obtenido": [
+   400,
+   "La tarjeta HUMOTC0001 ya está en este arreglo."
+  ]
+ },
+ {
+  "paso": "4b saldos en 0: TAR-005",
+  "ok": true,
+  "esperado": "4xx",
+  "obtenido": [
+   400,
+   "La tarjeta tiene que tener saldo en córdobas o en dólares."
+  ]
+ },
+ {
+  "paso": "4c cambiar el producto: ARR-033",
+  "ok": true,
+  "esperado": "4xx",
+  "obtenido": [
+   400,
+   "El producto de un arreglo no se cambia. Descarte este borrador y registre uno nuevo con el producto correcto."
+  ]
+ },
+ {
+  "paso": "4d un préstamo con el número de una tarjeta: ARR-032",
+  "ok": true,
+  "esperado": "4xx",
+  "obtenido": [
+   400,
+   "El número HUMOTC0001 ya está registrado como tarjeta en otro arreglo. Revise el producto o el número."
+  ]
+ },
+ {
+  "paso": "5 borrar la 2.ª: la 3.ª pasa a orden 2 y el saldo a 511.21 (8 cuotas)",
+  "ok": true,
+  "esperado": "2/511.21/8",
+  "obtenido": [
+   204,
+   2,
+   511.21,
+   8
+  ]
+ },
+ {
+  "paso": "6a generar formato TC (Oficial)",
+  "ok": true,
+  "esperado": 200,
+  "obtenido": 200
+ },
+ {
+  "paso": "6b el archivo se llama como el arreglo, sin prefijo (D-55)",
+  "ok": true,
+  "esperado": "ARR-001091.xlsx",
+  "obtenido": "ARR-001091.xlsx"
+ },
+ {
+  "paso": "6c celdas: B15 número, E15 dolarizado, E25 total, E12 tipo de cambio, E8 SI, E10 plazo",
+  "ok": true,
+  "esperado": "valores",
+  "obtenido": [
+   "HUMOTC0001",
+   127.8,
+   "HUMOTC0003",
+   511.21,
+   36.6243,
+   "SI",
+   8,
+   5
+  ]
+ },
+ {
+  "paso": "6d queda congelado y sin provisional",
+  "ok": true,
+  "esperado": "congelado",
+  "obtenido": [
+   "2026-11-29T04:42:25Z",
+   null
+  ]
+ },
+ {
+  "paso": "7a agregar tarjeta a un TC congelado: TAR-002",
+  "ok": true,
+  "esperado": "4xx",
+  "obtenido": [
+   400,
+   "Las tarjetas de este arreglo no se pueden agregar, cambiar ni quitar: está congelado o cerrado. Si el formato no se ha firmado, desbloquéelo; si ya está vigente, solo la jefatura puede reabrirlo."
+  ]
+ },
+ {
+  "paso": "7b subir documento firmado",
+  "ok": true,
+  "esperado": "2xx",
+  "obtenido": [
+   204,
+   ""
+  ]
+ },
+ {
+  "paso": "7c formalizar el TC: Vigente sin número de arreglo (D-54)",
+  "ok": true,
+  "esperado": "Vigente/None",
+  "obtenido": [
+   204,
+   "",
+   159460001,
+   null
+  ]
+ },
+ {
+  "paso": "8a segundo TC",
+  "ok": true,
+  "esperado": 201,
+  "obtenido": 201
+ },
+ {
+  "paso": "8b la misma tarjeta en un borrador: se permite",
+  "ok": true,
+  "esperado": 201,
+  "obtenido": 201
+ },
+ {
+  "paso": "8c generar el segundo",
+  "ok": true,
+  "esperado": 200,
+  "obtenido": 200
+ },
+ {
+  "paso": "8d formalizar con la tarjeta en otro Vigente: ARR-030 nombra la tarjeta",
+  "ok": true,
+  "esperado": "4xx",
+  "obtenido": [
+   400,
+   "Este crédito ya tiene un arreglo vigente (tarjeta HUMOTC0001 en ARR-001091). Anúlelo antes de formalizar otro."
+  ]
+ },
+ {
+  "paso": "9a alta de préstamo",
+  "ok": true,
+  "esperado": 201,
+  "obtenido": 201
+ },
+ {
+  "paso": "9b el préstamo genera F-NIC-0000052-ARR-….xlsx",
+  "ok": true,
+  "esperado": "F-NIC-0000052-…",
+  "obtenido": [
+   200,
+   "F-NIC-0000052-ARR-001094.xlsx"
+  ]
+ }
+]
