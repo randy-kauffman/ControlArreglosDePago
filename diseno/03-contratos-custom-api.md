@@ -1203,6 +1203,14 @@ La reapertura de un arreglo Terminado sobre un registro inactivo dependía de V-
 | `CARP-ARR-030` | Este crédito ya tiene un arreglo vigente ({numero}). Anúlelo antes de formalizar otro. |
 | `CARP-ARR-031` | Este crédito ya tiene un arreglo vigente ({numero}). No se puede reabrir este arreglo mientras el crédito tenga otro vigente. |
 | `CARP-ARR-032` | El número {numero} ya está registrado como {producto} en otro arreglo. Revise el producto o el número. |
+| `CARP-TAR-001` | Las tarjetas solo se agregan a un arreglo de tarjeta. |
+| `CARP-TAR-002` | Las tarjetas de este arreglo no se pueden agregar, cambiar ni quitar: está congelado o cerrado. Si el formato no se ha firmado, desbloquéelo; si ya está vigente, solo la jefatura puede reabrirlo. |
+| `CARP-TAR-003` | Un arreglo admite hasta 10 tarjetas. |
+| `CARP-TAR-004` | La tarjeta {numero} ya está en este arreglo. |
+| `CARP-TAR-005` | La tarjeta tiene que tener saldo en córdobas o en dólares. |
+| `CARP-TAR-006` | Estas columnas de la tarjeta las gestiona el sistema y no se pueden modificar: {columnas}. |
+| `CARP-TAR-007` | Faltan datos de la tarjeta: {columnas}. |
+| `CARP-TAR-008` | La suma de los saldos de las tarjetas supera el máximo de un arreglo (999,999,999.99 dólares). |
 | `CARP-ARR-033` | El producto de un arreglo no se cambia. Descarte este borrador y registre uno nuevo con el producto correcto. |
 
 La clave K-02 es la última barrera ante dos formalizaciones simultáneas: la plataforma rechaza la segunda (412 en el Web API, spike 2) y el oficial reintenta. Esa rama no se prueba en unitarias sino en Dev (V-1 a V-7 más la prueba de humo de formalización concurrente).

@@ -104,6 +104,14 @@ namespace Sanic.Carp.Plugins.Dominio.Errores
         public static readonly DefinicionDeError ARR_030 = new DefinicionDeError("CARP-ARR-030", "Este crédito ya tiene un arreglo vigente ({numero}). Anúlelo antes de formalizar otro.");
         public static readonly DefinicionDeError ARR_031 = new DefinicionDeError("CARP-ARR-031", "Este crédito ya tiene un arreglo vigente ({numero}). No se puede reabrir este arreglo mientras el crédito tenga otro vigente.");
         public static readonly DefinicionDeError ARR_032 = new DefinicionDeError("CARP-ARR-032", "El número {numero} ya está registrado como {producto} en otro arreglo. Revise el producto o el número.");
+        public static readonly DefinicionDeError TAR_001 = new DefinicionDeError("CARP-TAR-001", "Las tarjetas solo se agregan a un arreglo de tarjeta.");
+        public static readonly DefinicionDeError TAR_002 = new DefinicionDeError("CARP-TAR-002", "Las tarjetas de este arreglo no se pueden agregar, cambiar ni quitar: está congelado o cerrado. Si el formato no se ha firmado, desbloquéelo; si ya está vigente, solo la jefatura puede reabrirlo.");
+        public static readonly DefinicionDeError TAR_003 = new DefinicionDeError("CARP-TAR-003", "Un arreglo admite hasta 10 tarjetas.");
+        public static readonly DefinicionDeError TAR_004 = new DefinicionDeError("CARP-TAR-004", "La tarjeta {numero} ya está en este arreglo.");
+        public static readonly DefinicionDeError TAR_005 = new DefinicionDeError("CARP-TAR-005", "La tarjeta tiene que tener saldo en córdobas o en dólares.");
+        public static readonly DefinicionDeError TAR_006 = new DefinicionDeError("CARP-TAR-006", "Estas columnas de la tarjeta las gestiona el sistema y no se pueden modificar: {columnas}.");
+        public static readonly DefinicionDeError TAR_007 = new DefinicionDeError("CARP-TAR-007", "Faltan datos de la tarjeta: {columnas}.");
+        public static readonly DefinicionDeError TAR_008 = new DefinicionDeError("CARP-TAR-008", "La suma de los saldos de las tarjetas supera el máximo de un arreglo (999,999,999.99 dólares).");
         public static readonly DefinicionDeError ARR_033 = new DefinicionDeError("CARP-ARR-033", "El producto de un arreglo no se cambia. Descarte este borrador y registre uno nuevo con el producto correcto.");
         public static readonly DefinicionDeError CUO_001 = new DefinicionDeError("CARP-CUO-001", "En una cuota solo se puede registrar la fecha y el monto de pago. Columna no permitida: {columna}.");
         public static readonly DefinicionDeError CUO_002 = new DefinicionDeError("CARP-CUO-002", "Solo se pueden registrar pagos en un arreglo vigente.");
@@ -234,6 +242,14 @@ namespace Sanic.Carp.Plugins.Dominio.Errores
             ARR_031,
             ARR_032,
             ARR_033,
+            TAR_001,
+            TAR_002,
+            TAR_003,
+            TAR_004,
+            TAR_005,
+            TAR_006,
+            TAR_007,
+            TAR_008,
             CUO_001,
             CUO_002,
             CUO_003,
