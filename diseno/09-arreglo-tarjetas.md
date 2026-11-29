@@ -210,3 +210,32 @@ Los demás campos del formato TC usan las claves que ya existen: `fechaFormaliza
 | 9.3 | Con primer pago el 3 de marzo y día de pago 5, ¿la segunda cuota vence el 5 de marzo o el 5 de abril? | **El 5 de abril**: siempre el mes siguiente (D-46) |
 | 9.4 | Redondeo por tarjeta y totales | Redondear cada tarjeta a 2 decimales y sumar los redondeados (D-56, recomendación aplicada) |
 | 9.5 | El detalle de pagos (filas 28 a 35) está oculto en el formato de negocio. ¿Se muestra? | **No**, queda oculto (D-48). Se corrigen sus fórmulas igual |
+
+## 10. Estado de la construcción (2026-11-28, Dev)
+
+Los lotes 1 a 5 de 1.2.0 están en Dev. Las decisiones técnicas de cada lote están en §6 y §7.
+
+| Lote | Qué | Commit |
+|---|---|---|
+| 1a | Plantilla TC v01 corregida | `2b47449` |
+| 1b | Generador: bloque de tarjetas, totales, claves; cálculos de TC | `3412882` |
+| 2 | Esquema en Dev (tabla, columnas, opciones, K-03) | `8247f0d`, `5d33870` |
+| 3 | Plugins: versión por producto, alta, edición y calendario TC, tarjetas y recálculo, formato TC, registro (paquete 1.0.5.0, S-39 a S-45) | `6e57c70` … `b08645f` |
+| 4 | Formularios, vistas, roles y app | `b2b71ef` |
+| 5 | v07 migrada a Préstamo, TC v01 cargada y publicada, humo 28/28 | `78c2ac3`, `881d853` |
+
+Decisiones de construcción que el diseño no fijaba:
+
+- **El producto de un arreglo no cambia después del alta** (`CARP-ARR-033`). Es más estricto que 5.1 punto 5, que solo lo prohibía con tarjetas.
+- **Un TC Vigente reabierto permite editar tarjetas** hasta que se vuelve a congelar.
+- **La tarjeta hereda el propietario del arreglo.**
+- **Una versión de Tarjeta tiene que mapear el bloque de tarjetas.**
+- **Códigos nuevos:**
+  - `CARP-VER-015`: falta el producto;
+  - `CARP-GEN-013`: un TC sin tarjetas;
+  - `CARP-TAR-001` a `-008`.
+- **Sin formulario de creación rápida de la tarjeta.**
+- **La migración de la v07** se hace con `herramientas/migrar/v07_a_prestamo.py`.
+
+Pendiente: el release 1.2.0.0 (versión de la solución, exportación y publicación) y la prueba de recorrido con el área.
+

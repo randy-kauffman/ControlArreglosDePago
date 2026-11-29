@@ -58,6 +58,11 @@ Nombres exactos leídos de Dev (`EntityDefinitions(...)?$select=LogicalName,Priv
 | Cuota | `prvReadsanic_carp_tbl_cuota` | L | | | L | Línea 386. Purga: línea 396 |
 | Cuota | `prvWritesanic_carp_tbl_cuota` | L | | | | Línea 386. El plugin limita la escritura a las columnas de pago. Servicio **no** la recibe: el respaldo de D-11 no se activa (inventario 11.3) |
 | Cuota | `prvDeletesanic_carp_tbl_cuota` | | | | L | Línea 396 |
+| Tarjeta del arreglo | `prvCreatesanic_carp_tbl_tarjetaarreglo` | L | | | | 1.2.0 (`09` §7). El plugin limita a un TC editable, hasta 10 (`TarjetaArregloStep`) |
+| Tarjeta del arreglo | `prvReadsanic_carp_tbl_tarjetaarreglo` | L | | L | L | 1.2.0. Servicio y Purga como sobre Cuota |
+| Tarjeta del arreglo | `prvWritesanic_carp_tbl_tarjetaarreglo` | L | | | | 1.2.0 |
+| Tarjeta del arreglo | `prvDeletesanic_carp_tbl_tarjetaarreglo` | L | | | L | 1.2.0. El Oficial quita tarjetas de un TC editable; Purga borra en cascada con el arreglo |
+| Tarjeta del arreglo | `prvAppendsanic_carp_tbl_tarjetaarreglo` | L | | | | 1.2.0. Lo pide el lookup al arreglo (REL-20); el `AppendTo` del arreglo ya está |
 | Versión de plantilla | `prvCreatesanic_carp_tbl_versionplantilla` | | L | | | Línea 394 |
 | Versión de plantilla | `prvReadsanic_carp_tbl_versionplantilla` | L | | | | Línea 390. El Jefe la tiene por Oficial |
 | Versión de plantilla | `prvWritesanic_carp_tbl_versionplantilla` | | L | | | Línea 394. Es también el permiso que comprueba la vista previa (línea 342) |

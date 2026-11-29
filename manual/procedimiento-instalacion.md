@@ -153,7 +153,31 @@ Recarga controlada (OA-4), sin la herramienta de migración de configuración. R
 2. El **jefe publica** la v07 desde la aplicación con el botón **Publicar versión** (gesto 13). Publicar valida el mapeo contra las hojas del archivo, calcula la huella y deja la v07 como Vigente.
 3. **Compare la huella.** `sanic_huella` de la v07 publicada tiene que ser igual al SHA-256 del archivo aprobado (`sha256sum spikes/plantilla/F-NIC-0000052_v07_borrador.xlsx`) y a la de Dev. En Prod, además, igual a la de Test. Si difiere, no se usa el entorno.
 
-**Verificación:** `python3 herramientas/construir/datos.py playbooks/datos/versionplantilla.md --solo-verificar` y lo mismo con `mapeocelda.md` dan `ya_existia`: 1 y 28 filas (sujeto al bloqueo de arriba). Con consultas: `GET sanic_carp_tbl_versionplantillas?$select=sanic_nombre,sanic_estado,sanic_huella` muestra la v07 Vigente y **una sola** Vigente.
+4. **Plantilla de tarjetas (1.2.0).** Desde 1.2.0 hay dos formatos: el de préstamos (v07) y el de tarjetas (TC v01). `versionplantilla.md` carga también la `v01` de Tarjeta (capacidad 48, sin prefijo).
+   - Su archivo es `material/ARP-TC_v01_entorno.xlsx`. No está en el repo porque trae el correo real del área (`.gitignore`); el responsable del área lo entrega aparte.
+   - Su SHA-256 es `d67cef49adcc7f9bf6e75699404b64657db53b0cecc8220716e36fb4e13169ba`.
+   - El mapeo se carga con `python3 herramientas/construir/datos.py playbooks/datos/mapeocelda_tc_v01.md` (32 filas).
+   - El jefe publica la `v01` igual que la v07. Hay una Vigente por producto, así que la v07 sigue Vigente.
+
+**Verificación:** `python3 herramientas/construir/datos.py playbooks/datos/versionplantilla.md --solo-verificar` y lo mismo con `mapeocelda.md` y `mapeocelda_tc_v01.md` dan `ya_existia`: 2, 28 y 32 filas (sujeto al bloqueo de arriba). Con consultas: `GET sanic_carp_tbl_versionplantillas?$select=sanic_nombre,sanic_estado,sanic_huella` muestra la v07 Vigente y **una sola** Vigente.
+
+## 6 bis. Actualizar un entorno de 1.1.0 a 1.2.0 (arreglos de tarjeta)
+
+Para un entorno que ya tiene 1.1.0 instalada, por ejemplo el tenant del BAC en Dev. Orden:
+
+1. **Antes de importar,** descarte o purgue los arreglos de Tarjeta que haya. Son datos de prueba, y 1.2.0 no los migra (`diseno/09` §8).
+2. **Importe la solución 1.2.0.0** como actualización. Trae:
+   - la tabla de tarjetas, las columnas nuevas y las opciones nuevas de los choices;
+   - la clave K-03 por (producto, número);
+   - los plugins 1.0.5.0 y los steps S-39 a S-45;
+   - el formulario, las vistas y la app.
+
+   Si una pre-imagen de un step queda con las columnas viejas, se recrea; la plataforma no deja modificar una imagen (`playbooks/steps/sanic_carp_pkg_plugins.md` §9).
+3. **Migre la v07 a Préstamo** con `python3 herramientas/migrar/v07_a_prestamo.py --solo-verificar` y, después, sin la bandera.
+   - Le escribe el producto y el prefijo `F-NIC-0000052` aunque esté Vigente: el plugin lo admite solo para una versión que todavía no tiene producto.
+   - **Va antes de cargar la TC.** Con la clave nueva, una v07 sin producto no se encuentra y la carga crearía otra.
+4. **Cargue y publique la TC v01** (paso 6.4).
+5. **Humo:** el recorrido de `pruebas-humo/tanda5/LEEME.md`, con datos ficticios.
 
 ## 7. Flujos de monitoreo (11.1, 11.2)
 
