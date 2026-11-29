@@ -32,15 +32,15 @@ namespace Sanic.Carp.Plugins.Datos
             return AyudaDeConsultas.LeerFila(_servicio, Tabla, id, columnas);
         }
 
-        public IReadOnlyList<FilaDeDatos> Vigentes(IReadOnlyCollection<string> columnas)
+        public IReadOnlyList<FilaDeDatos> Vigentes(ProductoCrediticio producto, IReadOnlyCollection<string> columnas)
         {
-            return AyudaDeConsultas.AFilas(AyudaDeConsultas.Todas(_servicio, ConsultaDeVigentes(columnas)));
+            return AyudaDeConsultas.AFilas(AyudaDeConsultas.Todas(_servicio, ConsultaDeVigentes(producto, columnas)));
         }
 
-        public IReadOnlyList<FilaDeDatos> OtrasVigentes(Guid exceptoId, IReadOnlyCollection<string> columnas)
+        public IReadOnlyList<FilaDeDatos> OtrasVigentes(Guid exceptoId, ProductoCrediticio producto, IReadOnlyCollection<string> columnas)
         {
             // Mismo filtro que Vigentes: Publicar y el alta de arreglos deben contar lo mismo (punto 12).
-            var consulta = ConsultaDeVigentes(columnas);
+            var consulta = ConsultaDeVigentes(producto, columnas);
             consulta.Criteria.AddCondition(AyudaDeConsultas.ColumnaDeId(Tabla), ConditionOperator.NotEqual, exceptoId);
             return AyudaDeConsultas.AFilas(AyudaDeConsultas.Todas(_servicio, consulta));
         }
@@ -89,9 +89,10 @@ namespace Sanic.Carp.Plugins.Datos
             return contenido;
         }
 
-        private static QueryExpression ConsultaDeVigentes(IReadOnlyCollection<string> columnas)
+        private static QueryExpression ConsultaDeVigentes(ProductoCrediticio producto, IReadOnlyCollection<string> columnas)
         {
             var consulta = new QueryExpression(Tabla) { ColumnSet = AyudaDeConsultas.Columnas(columnas) };
+            consulta.Criteria.AddCondition("sanic_producto", ConditionOperator.Equal, (int)producto);
             // Valores de condicion: el int del enum y del estado, nunca OptionSetValue (Dev responde 0x80040203).
             consulta.Criteria.AddCondition("sanic_estado", ConditionOperator.Equal, (int)EstadoDeVersionDePlantilla.Vigente);
             consulta.Criteria.AddCondition("statecode", ConditionOperator.Equal, Estados.Activo);

@@ -33,7 +33,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioVersion
 
         private static ResultadoDeEvaluacion Publicar(LecturasDeVersionContadoras lecturas, PruebaDeGeneracionContadora prueba, int capacidad = Capacidad)
         {
-            return PublicacionDeVersion.Publicar(new PedidoDePublicacion(IdDeLaVersion, capacidad, Actor, Ahora, lecturas, prueba));
+            return PublicacionDeVersion.Publicar(new PedidoDePublicacion(IdDeLaVersion, capacidad, Actor, Ahora, lecturas, prueba, ProductoCrediticio.Prestamo));
         }
 
         private static void AssertRechazo(ResultadoDeEvaluacion r, string codigo, string mensaje)
@@ -296,11 +296,11 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioVersion
             var lecturas = Lecturas();
             var prueba = new PruebaDeGeneracionContadora();
 
-            Assert.Throws<ArgumentNullException>(() => new PedidoDePublicacion(IdDeLaVersion, Capacidad, Actor, Ahora, null, prueba));
-            Assert.Throws<ArgumentNullException>(() => new PedidoDePublicacion(IdDeLaVersion, Capacidad, Actor, Ahora, lecturas, null));
-            Assert.Throws<ArgumentException>(() => new PedidoDePublicacion(IdDeLaVersion, Capacidad, Actor, DateTime.SpecifyKind(Ahora, DateTimeKind.Local), lecturas, prueba));
-            Assert.Throws<ArgumentException>(() => new PedidoDePublicacion(IdDeLaVersion, Capacidad, Actor, DateTime.SpecifyKind(Ahora, DateTimeKind.Unspecified), lecturas, prueba));
-            var pedido = new PedidoDePublicacion(IdDeLaVersion, Capacidad, Actor, Ahora, lecturas, prueba);
+            Assert.Throws<ArgumentNullException>(() => new PedidoDePublicacion(IdDeLaVersion, Capacidad, Actor, Ahora, null, prueba, ProductoCrediticio.Prestamo));
+            Assert.Throws<ArgumentNullException>(() => new PedidoDePublicacion(IdDeLaVersion, Capacidad, Actor, Ahora, lecturas, null, ProductoCrediticio.Prestamo));
+            Assert.Throws<ArgumentException>(() => new PedidoDePublicacion(IdDeLaVersion, Capacidad, Actor, DateTime.SpecifyKind(Ahora, DateTimeKind.Local), lecturas, prueba, ProductoCrediticio.Prestamo));
+            Assert.Throws<ArgumentException>(() => new PedidoDePublicacion(IdDeLaVersion, Capacidad, Actor, DateTime.SpecifyKind(Ahora, DateTimeKind.Unspecified), lecturas, prueba, ProductoCrediticio.Prestamo));
+            var pedido = new PedidoDePublicacion(IdDeLaVersion, Capacidad, Actor, Ahora, lecturas, prueba, ProductoCrediticio.Prestamo);
             Assert.Equal(IdDeLaVersion, pedido.VersionId);
             Assert.Equal(Actor, pedido.ActorId);
             Assert.Equal(Ahora, pedido.AhoraUtc);

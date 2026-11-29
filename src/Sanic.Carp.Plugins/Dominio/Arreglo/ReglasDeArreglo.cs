@@ -54,7 +54,9 @@ namespace Sanic.Carp.Plugins.Dominio.Arreglo
             "sanic_fechacongelamiento", "sanic_instantaneanombre", "sanic_instantaneacedula", "sanic_instantaneacorreo", "sanic_instantaneacelular",
             "sanic_fechaformalizado", "sanic_formalizadoporid", "sanic_motivodescarte", "sanic_fechadescarte", "sanic_descartadoporid", "sanic_motivoanulacion",
             "sanic_fechaanulacion", "sanic_anuladoporid", "sanic_motivoreapertura", "sanic_fechareapertura", "sanic_reabiertoporid", "sanic_cantidadreaperturas",
-            "sanic_fechatermino", "sanic_versionplantillaid", "sanic_clienteid", "sanic_conversacionid", "sanic_oficialid"
+            "sanic_fechatermino", "sanic_versionplantillaid", "sanic_clienteid", "sanic_conversacionid", "sanic_oficialid",
+            // 1.2.0 (diseno/09 4.2): datos del acuerdo de un arreglo de tarjeta y los totales solo-sistema.
+            "sanic_tipocambio", "sanic_congelacargos", "sanic_diapago", "sanic_totalcordobas", "sanic_totaldolares"
         });
 
         private static readonly IReadOnlyList<string> Protegidas = new ReadOnlyCollection<string>(new[] { "sanic_cuentadebitar", "sanic_instantaneacedula" });
@@ -113,7 +115,7 @@ namespace Sanic.Carp.Plugins.Dominio.Arreglo
         }
 
         /// <summary>
-        /// Las 43 columnas de la pre-imagen de S-21 (2.6 y sección 5), en el orden de 2.6. Es la unión de las cuatro categorías de <c>Columnas.De(TablaArreglo)</c> (solo-sistema, de gesto, datos del acuerdo y
+        /// Las 48 columnas de la pre-imagen de S-21 (2.6 y sección 5), en el orden de 2.6: las 43 de 1.1.0 y las 5 de 1.2.0 al final. Es la unión de las cuatro categorías de <c>Columnas.De(TablaArreglo)</c> (solo-sistema, de gesto, datos del acuerdo y
         /// libres) más <c>statecode</c> y <c>statuscode</c>; <c>ownerid</c> no va (lo rige el step de propietario, 2.1). El step declara su registro con esta lista y <b>este orden es el de los nombres de columna en los
         /// mensajes</b> <c>CARP-ARR-009</c>, <c>-011</c> y <c>-012</c>.
         /// </summary>

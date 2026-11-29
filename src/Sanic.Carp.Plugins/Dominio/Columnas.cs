@@ -132,11 +132,13 @@ namespace Sanic.Carp.Plugins.Dominio
                         "sanic_fechacongelamiento", "sanic_instantaneanombre", "sanic_instantaneacedula", "sanic_instantaneacorreo",
                         "sanic_instantaneacelular", "sanic_fechaformalizado", "sanic_formalizadoporid", "sanic_fechadescarte",
                         "sanic_descartadoporid", "sanic_fechaanulacion", "sanic_anuladoporid", "sanic_fechareapertura", "sanic_reabiertoporid",
-                        "sanic_cantidadreaperturas", "sanic_fechatermino", "sanic_versionplantillaid", "sanic_nombre"),
+                        "sanic_cantidadreaperturas", "sanic_fechatermino", "sanic_versionplantillaid", "sanic_nombre",
+                        "sanic_totalcordobas", "sanic_totaldolares"),
                     deGesto: Lista("sanic_motivodescarte", "sanic_motivoanulacion", "sanic_motivoreapertura"),
                     datosDelAcuerdo: Lista("sanic_producto", "sanic_numeroproducto", "sanic_tipo", "sanic_moneda", "sanic_canalorigen",
                         "sanic_saldoinicial", "sanic_montoabonado", "sanic_plazo", "sanic_cuotamensual", "sanic_fechainicio", "sanic_fechafin",
-                        "sanic_cuentadebitar", "sanic_fechaformalizacion", "sanic_comentarios", "sanic_clienteid", "sanic_oficialid"),
+                        "sanic_cuentadebitar", "sanic_fechaformalizacion", "sanic_comentarios", "sanic_clienteid", "sanic_oficialid",
+                        "sanic_tipocambio", "sanic_congelacargos", "sanic_diapago"),
                     libres: Lista("sanic_conversacionid"),
                     aparte: Lista("ownerid", "statecode", "statuscode", "sanic_documentofirmado"))
             },
@@ -153,7 +155,8 @@ namespace Sanic.Carp.Plugins.Dominio
                     soloSistema: Lista("sanic_huella", "sanic_fechaaprobacion", "sanic_aprobadoporid"),
                     deGesto: Lista("sanic_estado"),
                     datosDelAcuerdo: Lista(),
-                    libres: Lista("sanic_nombre", "sanic_archivo", "sanic_capacidad"),
+                    // sanic_producto y sanic_prefijoarchivo (1.2.0): libres en Borrador, como el número y la capacidad; fuera de Borrador las bloquea ReglasDeVersion.
+                    libres: Lista("sanic_nombre", "sanic_archivo", "sanic_capacidad", "sanic_producto", "sanic_prefijoarchivo"),
                     aparte: Lista("statecode", "statuscode"))
             },
             {

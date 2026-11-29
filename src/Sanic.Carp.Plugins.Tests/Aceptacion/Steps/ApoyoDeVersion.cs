@@ -54,9 +54,10 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Steps
         /// Con <paramref name="archivo"/> la fila trae <c>sanic_archivo</c> y el contenido queda sembrado.
         /// </summary>
         public static Guid UnaVersion(EscenarioDeSteps e, EstadoDeVersionDePlantilla estado = EstadoDeVersionDePlantilla.Borrador, string nombre = "v08", int capacidad = 60,
-            byte[] archivo = null, bool inactiva = false)
+            byte[] archivo = null, bool inactiva = false, ProductoCrediticio producto = ProductoCrediticio.Prestamo)
         {
-            var fila = ConstructorDeDatos.UnaVersion(estado).Con("sanic_nombre", nombre).Con("sanic_capacidad", capacidad);
+            var fila = ConstructorDeDatos.UnaVersion(estado).Con("sanic_nombre", nombre).Con("sanic_capacidad", capacidad)
+                .Con("sanic_producto", new OptionSetValue((int)producto));
             if (estado != EstadoDeVersionDePlantilla.Borrador)
                 fila.Con("sanic_huella", HuellaDePartida).Con("sanic_aprobadoporid", new EntityReference(ApoyoDeArreglo.Usuario, e.OtroOficial));
             if (inactiva)

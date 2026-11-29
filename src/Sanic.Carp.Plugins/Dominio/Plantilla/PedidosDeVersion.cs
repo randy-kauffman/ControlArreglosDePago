@@ -97,8 +97,11 @@ namespace Sanic.Carp.Plugins.Dominio.Plantilla
         /// <summary>La generación de prueba y el cálculo de la huella.</summary>
         public IPruebaDeGeneracion Prueba { get; }
 
+        /// <summary>El <c>sanic_producto</c> de la pre-imagen (diseno/09 5.4): el mapeo se valida según el producto. La regla ya rechazó una versión sin producto (<c>CARP-VER-015</c>).</summary>
+        public ProductoCrediticio Producto { get; }
+
         /// <summary>Cualquier referencia nula ⇒ <see cref="ArgumentNullException"/>; hora no Utc ⇒ <see cref="ArgumentException"/>.</summary>
-        public PedidoDePublicacion(Guid versionId, int capacidad, Guid actorId, DateTime ahoraUtc, ILecturasDeVersion lecturas, IPruebaDeGeneracion prueba)
+        public PedidoDePublicacion(Guid versionId, int capacidad, Guid actorId, DateTime ahoraUtc, ILecturasDeVersion lecturas, IPruebaDeGeneracion prueba, ProductoCrediticio producto)
         {
             if (lecturas == null) throw new ArgumentNullException(nameof(lecturas));
             if (prueba == null) throw new ArgumentNullException(nameof(prueba));
@@ -109,6 +112,7 @@ namespace Sanic.Carp.Plugins.Dominio.Plantilla
             AhoraUtc = ahoraUtc;
             Lecturas = lecturas;
             Prueba = prueba;
+            Producto = producto;
         }
     }
 

@@ -25,7 +25,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Dobles
         private static readonly Dictionary<string, string> TablaDelNombreVisible = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             { "Cliente", Cliente }, { "Conversación", Conversacion }, { "Arreglo", Arreglo }, { "Cuota", Cuota }, { "Versión de plantilla", VersionPlantilla },
-            { "Mapeo de celda", Mapeo }, { "Generación de formato", Generacion }, { "Usuario", "systemuser" }, { "Email (estándar)", Correo }
+            { "Mapeo de celda", Mapeo }, { "Generación de formato", Generacion }, { "Usuario", "systemuser" }, { "Email (estándar)", Correo }, { "Tarjeta del arreglo", "sanic_carp_tbl_tarjetaarreglo" }
         };
 
         /// <summary>(id, nombre, padre, hija, lookup, comportamiento) de la sección 6.2, leídas por esta prueba (no por el doble).</summary>
@@ -58,7 +58,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Dobles
         {
             // Guarda: si el diccionario cambia, las teorías de abajo no pueden quedarse cortas en silencio. Medidas: REL-01 a 04 y 07 (Restrict), REL-05, 06 y 08 (Cascade), REL-09 (RemoveLink).
             Assert.Equal(new[] { "REL-01", "REL-02", "REL-03", "REL-04", "REL-07" }, Restringidas().Select(o => (string)o[0]).ToArray());
-            Assert.Equal(new[] { "REL-05", "REL-06", "REL-08" }, Parentales().Select(o => (string)o[0]).ToArray());
+            Assert.Equal(new[] { "REL-05", "REL-06", "REL-08", "REL-20" }, Parentales().Select(o => (string)o[0]).ToArray());
             Assert.Equal(new[] { "REL-09" }, QuitarVinculo().Select(o => (string)o[0]).ToArray());
             Assert.Equal(10, Leer().Count(r => r[2] == "systemuser"));
         }

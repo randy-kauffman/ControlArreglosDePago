@@ -86,6 +86,55 @@ namespace Sanic.Carp.Plugins.Dominio.Plantilla
             return errores;
         }
 
+        /// <summary>
+        /// <see cref="Validar(int, IReadOnlyList{FilaDeMapeo})"/> más las reglas del producto de la versión (diseno/09 5.4), cada una un <c>CARP-VER-007</c> que se agrega después de
+        /// los de geometría y antes del <c>CARP-VER-008</c>:
+        /// <list type="bullet">
+        /// <item>Préstamo: no lleva el bloque de tarjetas (un solo error) ni mapea los campos de tarjeta (tipo de cambio, congela cargos, día de pago y los tres totales de saldos; uno por campo).</item>
+        /// <item>Tarjeta: tiene que mapear el bloque de tarjetas (un solo error), y no mapea número de arreglo ni monto abonado (uno por campo; D-49, D-54).</item>
+        /// </list>
+        /// Un producto no definido ⇒ <see cref="ArgumentOutOfRangeException"/>: la regla de la versión ya lo rechazó con <c>CARP-VER-015</c>.
+        /// </summary>
+        public static IReadOnlyList<ErrorDeNegocio> Validar(int capacidad, IReadOnlyList<FilaDeMapeo> filasDeMapeo, ProductoCrediticio producto)
+        {
+            if (!Enum.IsDefined(typeof(ProductoCrediticio), producto)) throw new ArgumentOutOfRangeException(nameof(producto), (int)producto, "Producto no definido.");
+            var errores = new List<ErrorDeNegocio>(Validar(capacidad, filasDeMapeo));
+            if (filasDeMapeo == null || filasDeMapeo.Count == 0) return errores;
+
+            var delProducto = new List<ErrorDeNegocio>();
+            var filas = filasDeMapeo.Where(f => f != null).ToList();
+            bool conTarjetas = filas.Any(f => f.Tipo == TipoDeMapeo.ColumnaDeBloqueDeTarjetas);
+            if (producto == ProductoCrediticio.Prestamo)
+            {
+                if (conTarjetas) delProducto.Add(CodigosDeError.VER_007.Crear("una versión de préstamo no lleva el bloque de tarjetas"));
+                foreach (var campo in filas.Select(f => f.Campo).Where(c => CamposSoloDeTarjeta.Contains(c)).Distinct())
+                    delProducto.Add(CodigosDeError.VER_007.Crear("una versión de préstamo no mapea " + EtiquetaDelCampo(campo)));
+            }
+            else
+            {
+                if (!conTarjetas) delProducto.Add(CodigosDeError.VER_007.Crear("una versión de tarjeta tiene que mapear el bloque de tarjetas"));
+                foreach (var campo in filas.Select(f => f.Campo).Where(c => CamposSoloDePrestamo.Contains(c)).Distinct())
+                    delProducto.Add(CodigosDeError.VER_007.Crear("una versión de tarjeta no mapea " + EtiquetaDelCampo(campo) + ": el arreglo de tarjeta no tiene ese dato"));
+            }
+
+            // Los 007 del producto van antes del 008 (si lo hay): el 008 es siempre el último (ErrorDeLaPublicacion toma el código del primero).
+            int indice = errores.FindIndex(e => e.Codigo == CodigosDeError.VER_008.Codigo);
+            if (indice < 0) errores.AddRange(delProducto);
+            else errores.InsertRange(indice, delProducto);
+            return errores;
+        }
+
+        private static readonly IReadOnlyList<CampoMapeable> CamposSoloDeTarjeta = new ReadOnlyCollection<CampoMapeable>(new[]
+        {
+            CampoMapeable.TipoDeCambio, CampoMapeable.CongelaCargosEIntereses, CampoMapeable.DiaDePago,
+            CampoMapeable.TotalSaldosEnCordobas, CampoMapeable.TotalSaldosEnDolares, CampoMapeable.TotalSaldosDolarizados
+        });
+
+        private static readonly IReadOnlyList<CampoMapeable> CamposSoloDePrestamo = new ReadOnlyCollection<CampoMapeable>(new[]
+        {
+            CampoMapeable.NumeroDeArreglo, CampoMapeable.MontoAbonado
+        });
+
         // ---- Regla 2 (portada de ValidarMapeo del spike 1) y regla 3 (tabla de compatibilidad de dicc. §3.1, columna 4) ----
 
         private sealed class FilaValida

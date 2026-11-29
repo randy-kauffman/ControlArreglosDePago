@@ -189,18 +189,20 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Dobles
         [Fact]
         public void PA_ESQ_00_ElDiccionarioTraeLasSieteTablasPropias_VERDE_A_PROPOSITO()
         {
-            Assert.Equal(7, Diccionario.Value.Count);
+            Assert.Equal(8, Diccionario.Value.Count);   // la 8.ª, sanic_carp_tbl_tarjetaarreglo, desde 1.2.0
             // Cierre del lote 3 (guarda): el conteo es EXACTO y por tabla. Salió de contar a mano las filas de cada tabla de la sección 4 del documento (sin las de fórmula ni archivo) más
             // los lookups de la sección 6.2 de cada hija, sin pasar por el doble ni por este lector; 89 en total al 2026-10-14. Si el diccionario cambia, esta lista cambia con él, a propósito.
             var esperadas = new Dictionary<string, int>(StringComparer.Ordinal)
             {
-                { "sanic_carp_tbl_cliente", 5 }, { "sanic_carp_tbl_conversacion", 18 }, { "sanic_carp_tbl_arreglo", 41 }, { "sanic_carp_tbl_cuota", 7 },
-                { "sanic_carp_tbl_versionplantilla", 6 }, { "sanic_carp_tbl_mapeocelda", 7 }, { "sanic_carp_tbl_generacionformato", 5 }
+                // 1.2.0 (diseno/09 4.1 a 4.4): arreglo +5, versión +2 y la tabla de tarjetas (6 columnas y su lookup).
+                { "sanic_carp_tbl_cliente", 5 }, { "sanic_carp_tbl_conversacion", 18 }, { "sanic_carp_tbl_arreglo", 46 }, { "sanic_carp_tbl_cuota", 7 },
+                { "sanic_carp_tbl_versionplantilla", 8 }, { "sanic_carp_tbl_mapeocelda", 7 }, { "sanic_carp_tbl_generacionformato", 5 },
+                { "sanic_carp_tbl_tarjetaarreglo", 7 }
             };
             var reales = Escribibles().GroupBy(c => c.Tabla).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
 
             Assert.Equal(esperadas.OrderBy(p => p.Key, StringComparer.Ordinal), reales.OrderBy(p => p.Key, StringComparer.Ordinal));
-            Assert.Equal(89, Escribibles().Count());
+            Assert.Equal(103, Escribibles().Count());   // 89 de 1.1.0 + 5 (arreglo) + 2 (versión) + 7 (tarjeta)
         }
 
         [Theory]

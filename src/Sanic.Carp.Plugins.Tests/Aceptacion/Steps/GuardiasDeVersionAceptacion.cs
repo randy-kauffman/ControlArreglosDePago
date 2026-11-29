@@ -70,7 +70,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Steps
             Assert.Empty(s25.Filtro);
             Assert.False(s25.LlevaPreImagen);
             Assert.Empty(s26.Filtro);
-            Assert.Equal(8, s26.ColumnasDePreImagen.Count);
+            Assert.Equal(10, s26.ColumnasDePreImagen.Count);   // 8 de 1.1.0 + producto y prefijo (1.2.0)
             Assert.Equal(ReglasDeVersion.ColumnasDeLaPreImagen.ToArray(), s26.ColumnasDePreImagen.ToArray());
             Assert.Equal(new[] { "sanic_archivo" }, s27.Filtro.ToArray());
             Assert.False(s27.LlevaPreImagen);

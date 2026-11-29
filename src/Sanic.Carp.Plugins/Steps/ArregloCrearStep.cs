@@ -15,7 +15,8 @@ namespace Sanic.Carp.Plugins.Steps
     /// </para>
     /// <list type="number">
     /// <item>Si <c>contexto.Identidad.EsEscrituraDelSistema</c>: termina sin leer nada y sin tocar el <c>Target</c> (DC-03; no lee las versiones). La identidad la memoiza el contexto, así que la regla no la vuelve a consultar.</item>
-    /// <item>Si no: lee las versiones vigentes con SYSTEM (<c>new VersionesDataverse(contexto.ServicioComoSistema).Vigentes(new[] { "sanic_capacidad" })</c>: UNA consulta, solo esa columna) y las pasa como
+    /// <item>Si no: lee las versiones vigentes DEL PRODUCTO del <c>Target</c> con SYSTEM (<c>new VersionesDataverse(contexto.ServicioComoSistema).Vigentes(producto, new[] { "sanic_capacidad" })</c>;
+    /// sin producto válido no lee nada, diseno/09 D-53: UNA consulta, solo esa columna) y las pasa como
     /// <c>VersionVigente(fila.Id, capacidad)</c> (<c>sanic_capacidad</c> como <c>int</c>).</item>
     /// <item>Arma <c>new PedidoDeAlta(contexto.TargetNeutro(), contexto.Identidad)</c>, llama a <c>ReglasDeArreglo.EvaluarAlta</c> y, si no se permite, hace <c>throw resultado.Error;</c> (ninguna escritura aquí: el
     /// rechazo no deja nada, ni siquiera la fila). Si se permite, pone en el <c>Target</c> cada columna de <c>Escribir</c> (<c>ConversorDeEntidades.AValorDelSdk</c>) y nada más. Nunca quita ni reemplaza <c>sanic_nombre</c> (V-8, caso B2).</item>
@@ -30,6 +31,15 @@ namespace Sanic.Carp.Plugins.Steps
 
         private const string ColumnaDeCapacidad = "sanic_capacidad";
 
+        private static ProductoCrediticio? ProductoDelTarget(IReadOnlyDictionary<string, object> target)
+        {
+            object valor;
+            target.TryGetValue("sanic_producto", out valor);
+            var opcion = valor as ValorDeOpcion;
+            int? numero = opcion != null ? opcion.Valor : valor is int ? (int?)(int)valor : null;
+            return numero.HasValue && Enum.IsDefined(typeof(ProductoCrediticio), numero.Value) ? (ProductoCrediticio?)(ProductoCrediticio)numero.Value : null;
+        }
+
         internal override string Area { get { return "ARR"; } }
 
         internal override IReadOnlyList<RegistroEsperado> RegistrosEsperados { get { return Registros; } }
@@ -39,9 +49,14 @@ namespace Sanic.Carp.Plugins.Steps
             // DC-03: el sistema no se revalida y no se leen las versiones (5c, punto 1). La identidad la memoiza el contexto.
             if (contexto.Identidad.EsEscrituraDelSistema) return;
 
-            // UNA consulta con SYSTEM y solo la capacidad: la persona no tiene acceso a las versiones.
+            // UNA consulta con SYSTEM y solo la capacidad, de las versiones del producto del Target (una Vigente por producto, diseno/09 D-53): la persona no tiene
+            // acceso a las versiones. Sin un producto válido no se lee nada: la regla rechaza antes por la columna requerida (CARP-ARR-006).
             var versiones = new List<VersionVigente>();
-            foreach (var fila in new VersionesDataverse(contexto.ServicioComoSistema).Vigentes(new[] { ColumnaDeCapacidad }))
+            var producto = ProductoDelTarget(contexto.TargetNeutro());
+            var vigentes = producto.HasValue
+                ? new VersionesDataverse(contexto.ServicioComoSistema).Vigentes(producto.Value, new[] { ColumnaDeCapacidad })
+                : (IReadOnlyList<FilaDeDatos>)new FilaDeDatos[0];
+            foreach (var fila in vigentes)
             {
                 object capacidad;
                 fila.Valores.TryGetValue(ColumnaDeCapacidad, out capacidad);

@@ -12,11 +12,11 @@ namespace Sanic.Carp.Plugins.Dominio.Puertos
         /// <summary>La versión con las <paramref name="columnas"/> pedidas, o <c>null</c> si no existe o no se puede leer.</summary>
         FilaDeDatos Leer(Guid id, IReadOnlyCollection<string> columnas);
 
-        /// <summary>Las versiones con <c>sanic_estado</c> Vigente Y <c>statecode</c> 0 (2.5 paso 5). Pagina hasta agotar.</summary>
-        IReadOnlyList<FilaDeDatos> Vigentes(IReadOnlyCollection<string> columnas);
+        /// <summary>Las versiones de <paramref name="producto"/> con <c>sanic_estado</c> Vigente Y <c>statecode</c> 0 (2.5 paso 5; una Vigente por producto, diseno/09 D-53). Pagina hasta agotar.</summary>
+        IReadOnlyList<FilaDeDatos> Vigentes(ProductoCrediticio producto, IReadOnlyCollection<string> columnas);
 
         /// <summary>Las mismas que <see cref="Vigentes"/> salvo la de <paramref name="exceptoId"/> (2.8, Publicar paso 5).</summary>
-        IReadOnlyList<FilaDeDatos> OtrasVigentes(Guid exceptoId, IReadOnlyCollection<string> columnas);
+        IReadOnlyList<FilaDeDatos> OtrasVigentes(Guid exceptoId, ProductoCrediticio producto, IReadOnlyCollection<string> columnas);
 
         /// <summary><c>Update</c> común con exactamente las columnas de <paramref name="cambios"/> (nulo ⇒ <see cref="ArgumentNullException"/>, vacío ⇒ <see cref="ArgumentException"/>).</summary>
         void Actualizar(Guid id, IReadOnlyDictionary<string, object> cambios);

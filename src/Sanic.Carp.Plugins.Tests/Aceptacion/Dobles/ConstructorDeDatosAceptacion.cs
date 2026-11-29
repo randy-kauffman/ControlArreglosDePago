@@ -45,6 +45,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Dobles
             { "Versión de plantilla", "sanic_carp_tbl_versionplantilla" },
             { "Mapeo de celda", "sanic_carp_tbl_mapeocelda" },
             { "Generación de formato", "sanic_carp_tbl_generacionformato" },
+            { "Tarjeta del arreglo", "sanic_carp_tbl_tarjetaarreglo" },
             { "Usuario", "systemuser" }
         };
 

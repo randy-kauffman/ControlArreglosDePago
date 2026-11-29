@@ -11,7 +11,7 @@ namespace Sanic.Carp.Plugins.Steps
 {
     /// <summary>
     /// S-26 (diseno/03 2.8, 3.3 y 5): Update · PreOperation · síncrono · orden 10 · SIN filtro (a propósito) · pre-imagen <c>PreImagen</c> con las 8 columnas de
-    /// <see cref="ReglasDeVersion.ColumnasDeLaPreImagen"/>, sobre <c>sanic_carp_tbl_versionplantilla</c>. El nombre de la clase y el namespace son definitivos. Área de error: <c>VER</c>.
+    /// <see cref="ReglasDeVersion.ColumnasDeLaPreImagen"/> (10 desde 1.2.0), sobre <c>sanic_carp_tbl_versionplantilla</c>. El nombre de la clase y el namespace son definitivos. Área de error: <c>VER</c>.
     /// <para>
     /// <b>Contrato</b> (la regla vive en <c>ReglasDeVersion</c> y <c>PublicacionDeVersion</c>; el step completa la pre-imagen, conecta y hace los efectos sobre otras filas):
     /// </para>
@@ -23,7 +23,7 @@ namespace Sanic.Carp.Plugins.Steps
     /// <item><b>Publicar</b> (<c>decision.Publica</c>; solo una persona llega aquí). Con el servicio de SYSTEM (<c>contexto.ServicioComoSistema</c>) arma <c>new LecturasDeVersionDataverse(...)</c> y
     /// <c>new PruebaDeGeneracionOpenXml(contexto.Trazar)</c>, toma la capacidad de la pre-imagen completada (<c>sanic_capacidad</c> como <c>int</c>; 0 si es <c>null</c>) y llama a
     /// <c>PublicacionDeVersion.Publicar(new PedidoDePublicacion(contexto.IdPrimario, capacidad, contexto.Identidad.ActorId, contexto.Reloj.AhoraUtc, lecturas, prueba))</c>. Rechazo ⇒ <c>throw resultado.Error;</c>.</item>
-    /// <item><b>Cierra la anterior</b> (paso 5 de Publicar, con SYSTEM): <c>new VersionesDataverse(sistema).OtrasVigentes(contexto.IdPrimario, new string[0])</c> (solo ids, paginado) y, por cada una,
+    /// <item><b>Cierra la anterior del mismo producto</b> (paso 5 de Publicar, con SYSTEM; diseno/09 D-53): <c>new VersionesDataverse(sistema).OtrasVigentes(contexto.IdPrimario, producto, new string[0])</c> (solo ids, paginado) y, por cada una,
     /// <c>Actualizar(otra.Id, ReglasDeVersion.ColumnasAlPasarAHistorica())</c>. Esa escritura dispara S-26 a profundidad 2, que la deja pasar porque quien escribe es SYSTEM (DC-03); no dispara S-12 ni S-27 (sus filtros
     /// no coinciden). Después vuelve a llamar a <c>OtrasVigentes</c> y <c>ReglasDeVersion.ErrorSiQuedaOtraVigente(cantidad)</c>; si devuelve un error ⇒ <c>throw error;</c> (<c>CARP-VER-010</c>, revierte todo).</item>
     /// <item><b>Último</b>: pone en el <c>Target</c> las tres columnas de <c>resultado.Escribir</c> (<c>ConversorDeEntidades.AValorDelSdk</c>) y nada más. Así un rechazo en los pasos 3 o 4 no deja el <c>Target</c> a medio escribir.</item>
@@ -62,15 +62,18 @@ namespace Sanic.Carp.Plugins.Steps
             var sistema = contexto.ServicioComoSistema;
             object valorCapacidad;
             var capacidad = completada.TryGetValue(ColCapacidad, out valorCapacidad) && valorCapacidad is int ? (int)valorCapacidad : 0;
+            // La regla ya rechazó una versión sin producto (CARP-VER-015); el producto no cambia al publicar (CARP-VER-013).
+            var producto = ReglasDeVersion.ProductoEfectivo(contexto.TargetNeutro(), completada).Value;
             var resultado = PublicacionDeVersion.Publicar(new PedidoDePublicacion(contexto.IdPrimario, capacidad, contexto.Identidad.ActorId, contexto.Reloj.AhoraUtc,
-                new LecturasDeVersionDataverse(sistema), new PruebaDeGeneracionOpenXml(contexto.Trazar)));
+                new LecturasDeVersionDataverse(sistema), new PruebaDeGeneracionOpenXml(contexto.Trazar), producto));
             if (!resultado.Permitida) throw resultado.Error;
 
-            // Paso 4: la anterior pasa a Historica con SYSTEM; esa escritura dispara este mismo step a profundidad 2 y pasa porque quien escribe es SYSTEM (DC-03).
+            // Paso 4: la anterior DEL MISMO PRODUCTO pasa a Historica con SYSTEM (una Vigente por producto, diseno/09 D-53); esa escritura dispara este mismo step a
+            // profundidad 2 y pasa porque quien escribe es SYSTEM (DC-03).
             var versiones = new VersionesDataverse(sistema);
-            foreach (var otra in versiones.OtrasVigentes(contexto.IdPrimario, new string[0]))
+            foreach (var otra in versiones.OtrasVigentes(contexto.IdPrimario, producto, new string[0]))
                 versiones.Actualizar(otra.Id, ReglasDeVersion.ColumnasAlPasarAHistorica());
-            var quedan = versiones.OtrasVigentes(contexto.IdPrimario, new string[0]).Count;
+            var quedan = versiones.OtrasVigentes(contexto.IdPrimario, producto, new string[0]).Count;
             var error = ReglasDeVersion.ErrorSiQuedaOtraVigente(quedan);
             if (error != null) throw error;
 

@@ -120,6 +120,7 @@ namespace Sanic.Carp.Plugins.Dominio.Errores
         public static readonly DefinicionDeError VER_012 = new DefinicionDeError("CARP-VER-012", "El número de versión debe tener el formato v07 (la letra v y 2 o 3 dígitos).");
         public static readonly DefinicionDeError VER_013 = new DefinicionDeError("CARP-VER-013", "Publicar no admite otros cambios en el mismo guardado.");
         public static readonly DefinicionDeError VER_014 = new DefinicionDeError("CARP-VER-014", "Una versión de plantilla no se activa ni se desactiva a mano: lo gestiona el sistema.");
+        public static readonly DefinicionDeError VER_015 = new DefinicionDeError("CARP-VER-015", "La versión de plantilla debe indicar el producto: préstamo o tarjeta.");
         public static readonly DefinicionDeError MAP_001 = new DefinicionDeError("CARP-MAP-001", "Solo se puede modificar el mapeo de una versión en Borrador.");
         public static readonly DefinicionDeError MAP_002 = new DefinicionDeError("CARP-MAP-002", "La celda \"{celda}\" no está bien escrita. Use notación como B7.");
         public static readonly DefinicionDeError MAP_003 = new DefinicionDeError("CARP-MAP-003", "El campo \"{campo}\" no es compatible con el tipo de mapeo elegido.");
@@ -247,6 +248,7 @@ namespace Sanic.Carp.Plugins.Dominio.Errores
             VER_012,
             VER_013,
             VER_014,
+            VER_015,
             MAP_001,
             MAP_002,
             MAP_003,

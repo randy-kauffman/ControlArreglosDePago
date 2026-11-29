@@ -291,8 +291,8 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioArreglo
             var tabla = Columnas.De(Columnas.TablaArreglo);
             var esperado = tabla.SoloSistema.Concat(tabla.DeGesto).Concat(tabla.DatosDelAcuerdo).Concat(tabla.Libres).Concat(new[] { "statecode", "statuscode" });
 
-            Assert.Equal(43, lista.Count);
-            Assert.Equal(43, lista.Distinct(StringComparer.Ordinal).Count());
+            Assert.Equal(48, lista.Count);   // 43 de 1.1.0 + 5 de 1.2.0 (diseno/09 4.2)
+            Assert.Equal(48, lista.Distinct(StringComparer.Ordinal).Count());
             Assert.Equal(Ordenadas(esperado.ToArray()), Ordenadas(lista.ToArray()));
             Assert.DoesNotContain("ownerid", lista);
             var fila = Assert.Single(DocumentoDeSteps.Filas(), f => f.Numero == "S-21");

@@ -229,6 +229,9 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Steps
                 case "sanic_numeroproducto": return "ZZF-OTRO-NUMERO";
                 case "sanic_cuentadebitar": return "ZZF-otra-cuenta";
                 case "sanic_comentarios": return "ZZF otro comentario";
+                case "sanic_tipocambio": return 36.5m;
+                case "sanic_congelacargos": return true;
+                case "sanic_diapago": return 5;
                 default: throw new ArgumentOutOfRangeException(nameof(columna), columna, "Columna sin valor distinto en el apoyo.");
             }
         }
@@ -242,6 +245,8 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Steps
                 case "sanic_numeroprovisional":
                 case "sanic_cantidadreaperturas": return 2;
                 case "sanic_saldoremanente":
+                case "sanic_totalcordobas":
+                case "sanic_totaldolares":
                 case "sanic_totalpagar": return 10m;
                 case "sanic_fechacongelamiento":
                 case "sanic_fechaformalizado":

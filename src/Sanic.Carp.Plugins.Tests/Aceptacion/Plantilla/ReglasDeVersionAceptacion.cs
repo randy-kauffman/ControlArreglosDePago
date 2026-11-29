@@ -34,6 +34,9 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioVersion
             return d;
         }
 
+        /// <summary>Un producto válido para las altas (desde 1.2.0 es obligatorio: <c>CARP-VER-015</c>).</summary>
+        private static readonly ValorDeOpcion Prestamo = new ValorDeOpcion((int)ProductoCrediticio.Prestamo);
+
         private static ValorDeOpcion E(EstadoDeVersionDePlantilla estado)
         {
             return new ValorDeOpcion((int)estado);
@@ -56,6 +59,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioVersion
             var estadoDeLaFila = inactiva ? Estados.Inactivo : Estados.Activo;
             return D("statecode", new ValorDeOpcion(estadoDeLaFila), "statuscode", new ValorDeOpcion(Estados.StatusPorDefecto(estadoDeLaFila)),
                 "sanic_nombre", "v07", "sanic_estado", E(estado), "sanic_capacidad", 60,
+                "sanic_producto", new ValorDeOpcion((int)ProductoCrediticio.Prestamo), "sanic_prefijoarchivo", "F-NIC-0000052",
                 "sanic_huella", publicada ? Huella : null,
                 "sanic_fechaaprobacion", publicada ? (object)FechaDeAprobacion : null,
                 "sanic_aprobadoporid", publicada ? new ReferenciaDeEntidad(TablaUsuario, IdDelAprobador) : null);
@@ -110,7 +114,9 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioVersion
             // VERDE A PROPÓSITO: datos de la firma (el registro de S-26 los copia).
             var columnas = ReglasDeVersion.ColumnasDeLaPreImagen;
 
-            Assert.Equal(new[] { "statecode", "statuscode", "sanic_nombre", "sanic_estado", "sanic_capacidad", "sanic_huella", "sanic_fechaaprobacion", "sanic_aprobadoporid" }, columnas.ToArray());
+            // Desde 1.2.0 (diseno/09 4.4) son 10: se suman sanic_producto y sanic_prefijoarchivo al final.
+            Assert.Equal(new[] { "statecode", "statuscode", "sanic_nombre", "sanic_estado", "sanic_capacidad", "sanic_huella", "sanic_fechaaprobacion", "sanic_aprobadoporid",
+                "sanic_producto", "sanic_prefijoarchivo" }, columnas.ToArray());
             Assert.False(columnas is IList<string> lista && !lista.IsReadOnly);
             Assert.Throws<NotSupportedException>(() => ((IList<string>)columnas).Add("otra"));
         }
@@ -197,7 +203,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioVersion
         {
             var identidad = Persona();
 
-            var r = Alta(D("sanic_nombre", "v08", "sanic_capacidad", 60), identidad);
+            var r = Alta(D("sanic_producto", Prestamo, "sanic_nombre", "v08", "sanic_capacidad", 60), identidad);
 
             Assert.True(r.Permitida);
             Assert.Null(r.Error);
@@ -215,7 +221,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioVersion
             var identidad = Persona();
             object estado = comoEntero ? (object)(int)EstadoDeVersionDePlantilla.Borrador : E(EstadoDeVersionDePlantilla.Borrador);
 
-            var r = Alta(D("sanic_nombre", "v08", "sanic_estado", estado), identidad);
+            var r = Alta(D("sanic_producto", Prestamo, "sanic_nombre", "v08", "sanic_estado", estado), identidad);
 
             Assert.True(r.Permitida);
             Assert.Null(r.Error);
@@ -228,7 +234,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioVersion
         {
             var identidad = Persona();
 
-            var r = Alta(D("sanic_nombre", "v08", "sanic_estado", null), identidad);
+            var r = Alta(D("sanic_producto", Prestamo, "sanic_nombre", "v08", "sanic_estado", null), identidad);
 
             Assert.True(r.Permitida);
             var escrito = Assert.Single(r.Escribir);
@@ -248,10 +254,10 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioVersion
         public void PA5E_RVE_13_PA_VER_02a_UnNombreFueraDelPatron_CARP_VER_012_YPreguntaLaIdentidadUnaVez(string caso)
         {
             var identidad = Persona();
-            var target = caso == "ausente" ? D("sanic_capacidad", 60)
-                : caso == "nulo" ? D("sanic_nombre", null)
-                : caso == "vacio" ? D("sanic_nombre", string.Empty)
-                : D("sanic_nombre", caso);
+            var target = caso == "ausente" ? D("sanic_producto", Prestamo, "sanic_capacidad", 60)
+                : caso == "nulo" ? D("sanic_producto", Prestamo, "sanic_nombre", null)
+                : caso == "vacio" ? D("sanic_producto", Prestamo, "sanic_nombre", string.Empty)
+                : D("sanic_producto", Prestamo, "sanic_nombre", caso);
 
             var r = Alta(target, identidad);
 
@@ -272,7 +278,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioVersion
                 : caso == "999" ? new ValorDeOpcion(999)
                 : (object)(int)EstadoDeVersionDePlantilla.Vigente;
 
-            var r = Alta(D("sanic_nombre", "v08", "sanic_estado", estado), identidad);
+            var r = Alta(D("sanic_producto", Prestamo, "sanic_nombre", "v08", "sanic_estado", estado), identidad);
 
             AssertRechazoDeAlta(r, CodigosDeError.VER_001);
             Assert.Equal(1, identidad.LecturasDeSistema);
@@ -289,7 +295,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioVersion
                 : columna == "sanic_fechaaprobacion" ? FechaDeAprobacion
                 : new ReferenciaDeEntidad(TablaUsuario, IdDelAprobador);
 
-            var r = Alta(D("sanic_nombre", "v08", columna, valor), identidad);
+            var r = Alta(D("sanic_producto", Prestamo, "sanic_nombre", "v08", columna, valor), identidad);
 
             AssertRechazoDeAlta(r, CodigosDeError.VER_002);
             Assert.Equal(1, identidad.LecturasDeSistema);
@@ -304,7 +310,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioVersion
         {
             var identidad = Persona();
 
-            var r = Alta(D("sanic_nombre", "v08", columna, valor), identidad);
+            var r = Alta(D("sanic_producto", Prestamo, "sanic_nombre", "v08", columna, valor), identidad);
 
             Assert.True(r.Permitida);
             Assert.Equal(0, identidad.LecturasDeSistema);
@@ -314,8 +320,8 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioVersion
         public void PA5E_RVE_16_ElOrdenEsEstado_LuegoHuellaFechaAprobador_LuegoNombre()
         {
             // 001 gana a 002 y a 012; 002 gana a 012.
-            var todo = Alta(D("sanic_nombre", "x", "sanic_estado", E(EstadoDeVersionDePlantilla.Vigente), "sanic_huella", Huella), Persona());
-            var sinEstado = Alta(D("sanic_nombre", "x", "sanic_huella", Huella), Persona());
+            var todo = Alta(D("sanic_producto", Prestamo, "sanic_nombre", "x", "sanic_estado", E(EstadoDeVersionDePlantilla.Vigente), "sanic_huella", Huella), Persona());
+            var sinEstado = Alta(D("sanic_producto", Prestamo, "sanic_nombre", "x", "sanic_huella", Huella), Persona());
 
             AssertRechazoDeAlta(todo, CodigosDeError.VER_001);
             AssertRechazoDeAlta(sinEstado, CodigosDeError.VER_002);
@@ -326,7 +332,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioVersion
         {
             var identidad = Persona();
 
-            var r = Alta(D("sanic_nombre", "x", "sanic_estado", E(EstadoDeVersionDePlantilla.Vigente), "sanic_huella", Huella), identidad);
+            var r = Alta(D("sanic_producto", Prestamo, "sanic_nombre", "x", "sanic_estado", E(EstadoDeVersionDePlantilla.Vigente), "sanic_huella", Huella), identidad);
 
             AssertRechazoDeAlta(r, CodigosDeError.VER_001);
             Assert.Equal(1, identidad.LecturasDeSistema);
@@ -358,7 +364,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioVersion
         {
             // La plataforma agrega createdon, statecode, statuscode, el id primario…; el propietario lo pone S-05. Ninguna es una violación ni preguntan la identidad.
             var identidad = Persona();
-            var target = D("sanic_nombre", "v08", "statecode", new ValorDeOpcion(Estados.Activo), "statuscode", new ValorDeOpcion(Estados.StatusPorDefecto(Estados.Activo)),
+            var target = D("sanic_producto", Prestamo, "sanic_nombre", "v08", "statecode", new ValorDeOpcion(Estados.Activo), "statuscode", new ValorDeOpcion(Estados.StatusPorDefecto(Estados.Activo)),
                 "createdon", FechaDeAprobacion, "ownerid", new ReferenciaDeEntidad("team", Guid.NewGuid()), "sanic_carp_tbl_versionplantillaid", Guid.NewGuid(), "sanic_archivo", Guid.NewGuid());
 
             var r = Alta(target, identidad);

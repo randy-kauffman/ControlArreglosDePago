@@ -214,6 +214,7 @@ Display name: `CH - CARP - Tipo de mapeo`. Descripción: Tipo de una fila del ma
 | 159460001 | Valor simple | Reemplaza el contenido de la celda, incluida una fórmula |
 | 159460002 | Total calculado | Total que calcula el generador desde los datos |
 | 159460003 | Columna de bloque de cuotas | Columna del bloque repetido de cuotas; la celda es la de la primera cuota |
+| 159460004 | Columna de bloque de tarjetas | Columna del bloque repetido de tarjetas; la celda es la de la primera tarjeta (1.2.0, `09` §4.4) |
 
 #### `sanic_carp_ch_campomapeable`
 
@@ -248,6 +249,19 @@ Display name: `CH - CARP - Campo mapeable`. Descripción: Campos que el generado
 | 159460025 | Total: montos de cuota | `total.montoCuotas` | Total calculado |
 | 159460026 | Total: montos pagados | `total.montoPagado` | Total calculado |
 | 159460027 | Moneda | `moneda` | Valor simple |
+| 159460028 | Tipo de cambio | `tipoCambio` | Valor simple |
+| 159460029 | Congela cargos e intereses | `congelaCargos` | Valor simple |
+| 159460030 | Dia de pago | `diaPago` | Valor simple |
+| 159460031 | Tarjeta: orden | `tarjeta.orden` | Columna de bloque de tarjetas |
+| 159460032 | Tarjeta: numero | `tarjeta.numero` | Columna de bloque de tarjetas |
+| 159460033 | Tarjeta: saldo en cordobas | `tarjeta.saldoCordobas` | Columna de bloque de tarjetas |
+| 159460034 | Tarjeta: saldo en dolares | `tarjeta.saldoDolares` | Columna de bloque de tarjetas |
+| 159460035 | Tarjeta: saldo dolarizado | `tarjeta.saldoDolarizado` | Columna de bloque de tarjetas |
+| 159460036 | Total: saldos en cordobas | `total.saldoCordobas` | Total calculado |
+| 159460037 | Total: saldos en dolares | `total.saldoDolares` | Total calculado |
+| 159460038 | Total: saldos dolarizados | `total.saldoDolarizado` | Total calculado |
+
+Las opciones 159460028 a 159460038 son del formato de tarjetas (versión 1.2.0, `diseno/09-arreglo-tarjetas.md` §4.4). La versión de préstamo no las mapea y la de tarjeta no mapea `numeroArreglo` ni `montoAbonado` (`09` §5.4).
 
 La clave del generador es lo que el código C# traduce de la opción; el código nunca usa el literal numérico (BP-PP-193): usa un `enum` generado desde esta tabla. La columna "tipo de mapeo que admite" no es dato de Dataverse: es la regla que valida el plugin de publicación (D-15, ítem 15).
 
@@ -398,6 +412,11 @@ Los valores de *Req* tomados del mockup v3 (el mockup valida como obligatorio ca
 | `sanic_fechareapertura` | Fecha de reapertura | fechahora UL | No | **Sí** | No | **Sí** | Fecha y hora de la última reapertura. | RF-12, D-30 |
 | `sanic_cantidadreaperturas` | Cantidad de reaperturas | entero [0..999]; defecto 0 | Sí | **Sí** | No | **Sí** | Contador de reaperturas del arreglo. | RF-12, D-30 |
 | `sanic_fechatermino` | Fecha de termino | fechahora UL | No | **Sí** | No | **Sí** | Fecha y hora en que el arreglo terminó, se anuló o se descartó. Alimenta la retención de 2 años (BulkDelete). Un borrador sin resolver no la tiene. | RNF-07, D-22, D-30 |
+| `sanic_tipocambio` | Tipo de cambio | decimal(4) [0.0001..9999.9999] | No (solo TC, lo valida el plugin) | No | No | No | Córdobas por dólar que digita el oficial para un arreglo de tarjeta. Con él se dolarizan los saldos en córdobas de cada tarjeta. Como dato del acuerdo, la bloquea el congelamiento. | `09` §4.2, D-50 |
+| `sanic_congelacargos` | Congela cargos e intereses | sino; defecto No | No | No | No | No | Indica si el arreglo de tarjeta congela los cargos y los intereses. Se imprime SI o NO en el formato. | `09` §4.2, D-45 |
+| `sanic_diapago` | Dia de pago | entero [1..31] | No (solo TC, lo valida el plugin) | No | No | No | Día del mes en que el cliente paga un arreglo de tarjeta. La segunda cuota y las siguientes vencen ese día, siempre desde el mes siguiente al primer pago. | `09` §4.2, D-46 |
+| `sanic_totalcordobas` | Total saldos en cordobas | decimal(2) [0..999999999.99] | No | No | No | **Sí** | Suma de los saldos en córdobas de las tarjetas del arreglo. La calcula el sistema. | `09` §4.2 |
+| `sanic_totaldolares` | Total saldos en dolares | decimal(2) [0..999999999.99] | No | No | No | **Sí** | Suma de los saldos en dólares de las tarjetas del arreglo. La calcula el sistema. | `09` §4.2 |
 
 Lookups (nacen con su relación, sección 6):
 
@@ -457,8 +476,33 @@ Lookup: `sanic_arregloid` (Arreglo), **requerido**, sin auditoría, **Sis = Sí*
 | `sanic_capacidad` | Capacidad de cuotas | entero [1..60] | Sí | **Sí** | No | No | Filas del bloque de cuotas que admite la plantilla. Un plazo mayor se rechaza al registrar el arreglo. | §6 Datos (Versión de plantilla), ítem 7, spike 1 |
 | `sanic_estado` | Estado de la version | choice `sanic_carp_ch_estadoversionplantilla`; defecto Borrador | Sí | **Sí** | No | No | Borrador, Vigente o Historica. Hay una sola Vigente a la vez; al publicar, la anterior pasa a Historica. | DD-03, D-15, ítem 15 |
 | `sanic_fechaaprobacion` | Fecha de aprobacion | fechahora UL | No | **Sí** | No | **Sí** (desde el 2026-10-11, alineado con `03` 2.0.8; ~~No~~): la escribe el plugin de publicación | Fecha y hora de aprobación de la versión al publicarla. | §6 Datos (Versión de plantilla) |
+| `sanic_producto` | Producto crediticio | choice `sanic_carp_ch_productocrediticio` | Sí | **Sí** | No | No | Producto de los arreglos que usan esta versión: préstamo o tarjeta. Hay una sola versión vigente por producto. No cambia fuera de Borrador. | `09` §4.4, D-53 |
+| `sanic_prefijoarchivo` | Prefijo del archivo | texto T(50) | No | **Sí** | No | No | Texto que antecede al código del arreglo en el nombre del archivo generado, por ejemplo F-NIC-0000052. Vacío: el archivo se llama solo con el código del arreglo. No cambia fuera de Borrador. | `09` §4.4, D-55 |
 
 Lookup: `sanic_aprobadoporid` (Aprobado por, `systemuser`), opcional (vacío en Borrador), auditado, **Sis = Sí** (desde el 2026-10-11, alineado con `03` 2.0.8; ~~No~~: lo escribe el plugin de publicación y `CARP-VER-002` rechaza el envío de una persona), relación REL-17. Estado `statecode`/`statuscode` estándar (Activo/Inactivo, sin motivos propios). ~~La desactivación del catálogo.~~ Desde el 2026-10-11 (D-39) solo SYSTEM lo cambia: una persona no activa ni desactiva una versión en ningún estado (`CARP-VER-014`, `CARP-VER-003`), y ningún proceso del diseño lo hace: **el catálogo no se desactiva, se retira pasando a Histórica** (`sanic_estado`, al publicar otra versión) y nunca se purga (decisión del arquitecto, 2026-10-11, D-40; resuelve la inconsistencia 17 de `03`).
+
+### 4.8 `sanic_carp_tbl_tarjetaarreglo`
+
+| Dato | Valor |
+|---|---|
+| Display name singular / plural | `Tarjeta del arreglo` / `Tarjetas del arreglo` |
+| Descripción | Tarjeta de crédito incluida en un arreglo de pagos de tarjeta, con sus saldos. Una fila por tarjeta, hasta 10 por arreglo. |
+| Propiedad | usuario o equipo (DD-01); hereda el propietario del arreglo |
+| Notas / Actividades | no / no |
+| Auditoría de tabla | **Sí**. Por columna: ninguna (los saldos y el número no se auditan, P-15, D-20) |
+| Columna primaria | `sanic_nombre`, display `Codigo`, forma **calculada** por el plugin: `<primaria del arreglo>-T<número de dos dígitos>`; requerida |
+| Origen | `diseno/09-arreglo-tarjetas.md` §4.1 (versión 1.2.0) |
+
+| Nombre lógico | Display name | Tipo y forma | Req | Aud | Seg | Sis | Descripción | Origen |
+|---|---|---|---|---|---|---|---|---|
+| `sanic_nombre` | Codigo | primaria calculada, texto T(30) | Sí | Sí (hereda) | No | **Sí** | Código de la tarjeta en el arreglo: el código interno del arreglo y el orden de la tarjeta. Lo calcula el plugin. | BP-PP-192 |
+| `sanic_orden` | Orden | entero [1..10] | Sí | No | No | **Sí** | Posición de la tarjeta en el formato, de 1 a 10. La asigna el sistema al crear la tarjeta y la corre al borrar otra. | `09` §4.1 |
+| `sanic_numerotarjeta` | Numero de tarjeta | texto T(30) | Sí | No | No | No | Número de la tarjeta, en claro, normalizado como el número de producto del arreglo. Se busca con quick find. Su tratamiento queda pendiente de Cumplimiento. | `09` §4.1, D-29, R-09 |
+| `sanic_saldocordobas` | Saldo en cordobas | decimal(2) [0..999999999.99] | Sí | No | No | No | Saldo de la tarjeta en córdobas. Puede ser 0, pero no junto con el saldo en dólares. | `09` §4.1 |
+| `sanic_saldodolares` | Saldo en dolares | decimal(2) [0..999999999.99] | Sí | No | No | No | Saldo de la tarjeta en dólares. Puede ser 0, pero no junto con el saldo en córdobas. | `09` §4.1 |
+| `sanic_saldodolarizado` | Saldo dolarizado | decimal(2) [0..999999999.99] | No | No | No | **Sí** | Saldo total de la tarjeta en dólares: córdobas entre el tipo de cambio del arreglo más dólares, redondeado a 2 decimales. Lo calcula el plugin. | `09` §4.1, D-56 |
+
+Lookup: `sanic_arregloid` (Arreglo), **requerido**, sin auditoría, **Sis = Sí**, relación REL-20 (parental, Cascade All). Las tarjetas se crean, cambian y borran solo en un arreglo de Tarjeta en Borrador y sin congelar (`09` §5.2). Sin clave alterna: la unicidad de la tarjeta depende del estado del arreglo y la valida un plugin. Estado `statecode`/`statuscode` estándar.
 
 ### 4.6 `sanic_carp_tbl_mapeocelda`
 
@@ -526,7 +570,7 @@ Los cuatro valores del playbook de relación (`relacion.md`) y las siete cascada
 
 Merge y RollupView en NoCascade para `parental` es lo que fija la receta de `power-platform-construir` (`modelo-datos/patrones.md`, comportamientos de relación), ensayada contra la plataforma el 2026-09-20; corregido el 2026-10-09 (decía Cascade en las siete). Una tabla hija admite una sola relación parental: Cuota, Generación y Mapeo tienen exactamente una (`relacion.md`). Una relación cuyo padre es `systemuser` nunca es parental.
 
-### 6.2 Relaciones que se crean (19)
+### 6.2 Relaciones que se crean (20)
 
 El nombre de la relación sigue BP-PP-188: `sanic_carp_<padre>_<hijo>`, con sufijo (el lookup sin prefijo) cuando hay más de una relación entre el mismo par de tablas. En las 10 relaciones con `systemuser` (REL-10 a REL-19) el sufijo es el nombre completo del lookup, terminado en `id` (decisión P-01): lo llevan las siete relaciones que comparten par de tablas con otra relación a `systemuser` (REL-10 y REL-11 hacia Conversación; REL-12 a REL-16 hacia Arreglo) y no lo llevan las tres que tienen un solo lookup al usuario en su tabla (REL-17, REL-18 y REL-19), como pide BP-PP-188. Máximo 100 caracteres (el más largo tiene 52). El nombre y el del lookup son **irreversibles**. Todas las tablas hijas son del proyecto.
 
@@ -551,6 +595,7 @@ El nombre de la relación sigue BP-PP-188: `sanic_carp_<padre>_<hijo>`, con sufi
 | REL-17 | `sanic_carp_systemuser_versionplantilla` | Usuario | Versión de plantilla | `sanic_aprobadoporid` | restringido | No | Sí | Ídem. Un solo lookup al usuario: sin sufijo |
 | REL-18 | `sanic_carp_systemuser_generacionformato` | Usuario | Generación de formato | `sanic_generadoporid` | restringido | Sí | Sí | Ídem. Un solo lookup al usuario: sin sufijo |
 | REL-19 | `sanic_carp_systemuser_email` | Usuario | Email (estándar) | `sanic_respondidoporid` | restringido | No | No | Ídem. Un solo lookup custom al usuario: sin sufijo. La tabla hija es estándar (H-02) |
+| REL-20 | `sanic_carp_arreglo_tarjetaarreglo` | Arreglo | Tarjeta del arreglo | `sanic_arregloid` | **parental** | Sí | No | `09` §4.1 (1.2.0): se purga con el arreglo, como Cuota |
 
 Verificaciones de `relacion.md` §4 aplicadas: ninguna tabla hija tiene más de una relación parental (Cuota, Generación y Mapeo, una cada una); ninguna relación con `systemuser` es parental; los lookups parentales son requeridos. **Privacidad del nombre primario**: la columna primaria del padre se muestra en el lookup a quien ve la hija. Las primarias de Arreglo, Conversación, Generación y Cuota no llevan datos sensibles (DD-07); la de Cliente es el nombre, que ya ve todo quien tiene acceso al Cliente (todo el área tiene Read sobre él).
 
@@ -568,7 +613,7 @@ Límite de la plataforma: **900 bytes** por clave, 16 columnas y 10 claves por t
 |---|---|---|---|---|---|---|
 | K-01 | `sanic_carp_key_conversacion_huellamessageid` | `KEY - CARP - Conversacion - Huella del Message-ID` | `sanic_carp_tbl_conversacion` | `sanic_huellamessageid` | 64 × 2 = **128** de 900 | D-03, ítem 1 |
 | K-02 | `sanic_carp_key_arreglo_producto_numeroproducto_numeroarreglo` | `KEY - CARP - Arreglo - Producto, numero de producto y numero de arreglo` | `sanic_carp_tbl_arreglo` | `sanic_producto`, `sanic_numeroproducto`, `sanic_numeroarreglo` | 4 (choice) + 30 × 2 (texto) + 4 (entero) = **68** de 900 | RF-07, D-09, D-33 |
-| K-03 | `sanic_carp_key_versionplantilla_nombre` | `KEY - CARP - Version de plantilla - Numero de version` | `sanic_carp_tbl_versionplantilla` | `sanic_nombre` | 10 × 2 = **20** de 900 | BP-PP-192, P-19 |
+| K-03 | `sanic_carp_key_versionplantilla_producto_nombre` (desde 1.2.0; ~~`sanic_carp_key_versionplantilla_nombre`~~, borrada) | `KEY - CARP - Version de plantilla - Producto y numero de version` | `sanic_carp_tbl_versionplantilla` | `sanic_producto`, `sanic_nombre` | 4 (choice) + 10 × 2 = **24** de 900 | BP-PP-192, P-19, `09` §4.4 (D-53) |
 
 Condiciones de `clave.md` §4 verificadas:
 

@@ -66,7 +66,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Datos
             Sembrar(almacen, ConstructorDeDatos.UnaVersion(EstadoDeVersionDePlantilla.Historica));
             Sembrar(almacen, Inactiva(ConstructorDeDatos.UnaVersion(EstadoDeVersionDePlantilla.Vigente)));
 
-            var filas = new VersionesDataverse(almacen).Vigentes(Cols("sanic_capacidad"));
+            var filas = new VersionesDataverse(almacen).Vigentes(ProductoCrediticio.Prestamo, Cols("sanic_capacidad"));
 
             Assert.Equal(vigente, Assert.Single(filas).Id);
             Assert.Equal(60, filas[0].Valores["sanic_capacidad"]);
@@ -79,13 +79,30 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Datos
             // CARP-ARR-002 necesita ver las dos; CARP-ARR-001 la lista vacía.
             var almacen = new OrganizationServiceEnMemoria();
             var repo = new VersionesDataverse(almacen);
-            Assert.Empty(repo.Vigentes(Cols()));
+            Assert.Empty(repo.Vigentes(ProductoCrediticio.Prestamo, Cols()));
 
             var a = Sembrar(almacen, ConstructorDeDatos.UnaVersion(EstadoDeVersionDePlantilla.Vigente));
             var b = Sembrar(almacen, ConstructorDeDatos.UnaVersion(EstadoDeVersionDePlantilla.Vigente));
 
-            Assert.Equal(new[] { a, b }.OrderBy(x => x).ToList(), repo.Vigentes(Cols()).Select(f => f.Id).OrderBy(x => x).ToList());
-            Assert.Throws<ArgumentNullException>(() => repo.Vigentes(null));
+            Assert.Equal(new[] { a, b }.OrderBy(x => x).ToList(), repo.Vigentes(ProductoCrediticio.Prestamo, Cols()).Select(f => f.Id).OrderBy(x => x).ToList());
+            Assert.Throws<ArgumentNullException>(() => repo.Vigentes(ProductoCrediticio.Prestamo, null));
+        }
+
+        [Fact]
+        public void PA12_VED_01_VigentesYOtrasVigentes_SoloDelProductoPedido()
+        {
+            // diseno/09 D-53: una Vigente por producto; la Vigente de tarjeta no cuenta para préstamo ni al revés.
+            var almacen = new OrganizationServiceEnMemoria();
+            var prestamo = Sembrar(almacen, ConstructorDeDatos.UnaVersion(EstadoDeVersionDePlantilla.Vigente));
+            var tarjeta = Sembrar(almacen, ConstructorDeDatos.UnaVersion(EstadoDeVersionDePlantilla.Vigente)
+                .Con("sanic_producto", new Microsoft.Xrm.Sdk.OptionSetValue((int)ProductoCrediticio.Tarjeta)));
+            Sembrar(almacen, ConstructorDeDatos.UnaVersion(EstadoDeVersionDePlantilla.Vigente).Con("sanic_producto", null));   // sin migrar: de ningún producto
+            var repo = new VersionesDataverse(almacen);
+
+            Assert.Equal(prestamo, Assert.Single(repo.Vigentes(ProductoCrediticio.Prestamo, Cols())).Id);
+            Assert.Equal(tarjeta, Assert.Single(repo.Vigentes(ProductoCrediticio.Tarjeta, Cols())).Id);
+            Assert.Empty(repo.OtrasVigentes(tarjeta, ProductoCrediticio.Tarjeta, Cols()));
+            Assert.Equal(prestamo, Assert.Single(repo.OtrasVigentes(tarjeta, ProductoCrediticio.Prestamo, Cols())).Id);
         }
 
         [Fact]
@@ -99,9 +116,9 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Datos
             Sembrar(almacen, Inactiva(ConstructorDeDatos.UnaVersion(EstadoDeVersionDePlantilla.Vigente)));
             var repo = new VersionesDataverse(almacen);
 
-            Assert.Equal(anterior, Assert.Single(repo.OtrasVigentes(nueva, Cols("sanic_nombre"))).Id);
-            Assert.Equal(nueva, Assert.Single(repo.OtrasVigentes(anterior, Cols("sanic_nombre"))).Id);
-            Assert.Equal(2, repo.OtrasVigentes(Guid.NewGuid(), Cols()).Count);
+            Assert.Equal(anterior, Assert.Single(repo.OtrasVigentes(nueva, ProductoCrediticio.Prestamo, Cols("sanic_nombre"))).Id);
+            Assert.Equal(nueva, Assert.Single(repo.OtrasVigentes(anterior, ProductoCrediticio.Prestamo, Cols("sanic_nombre"))).Id);
+            Assert.Equal(2, repo.OtrasVigentes(Guid.NewGuid(), ProductoCrediticio.Prestamo, Cols()).Count);
             AssertColumnas(almacen.Consultas[0], "sanic_nombre");
         }
 

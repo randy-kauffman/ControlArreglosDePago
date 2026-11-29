@@ -30,6 +30,84 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Steps
             return Escenario(propietario: false, actualizar: true);
         }
 
+        // ---------------------------------------------------------------- 1.2.0: una Vigente por producto (diseno/09 D-53)
+
+        private static List<FilaDeMapeo> MapeoTcV01()
+        {
+            const string h = Plantillas.HojaTc;
+            Func<string, CampoMapeable, FilaDeMapeo> s = (c, campo) => new FilaDeMapeo(h, c, TipoDeMapeo.ValorSimple, campo);
+            Func<string, CampoMapeable, FilaDeMapeo> tj = (c, campo) => new FilaDeMapeo(h, c, TipoDeMapeo.ColumnaDeBloqueDeTarjetas, campo, 10);
+            Func<string, CampoMapeable, FilaDeMapeo> b = (c, campo) => new FilaDeMapeo(h, c, TipoDeMapeo.ColumnaDeBloqueDeCuotas, campo, 48);
+            return new List<FilaDeMapeo>
+            {
+                s("C4", CampoMapeable.FechaDeFormalizacion), s("E4", CampoMapeable.OficialDeArreglo), s("C5", CampoMapeable.NombreDelCliente),
+                s("E8", CampoMapeable.CongelaCargosEIntereses), s("C9", CampoMapeable.SaldoInicial), s("E9", CampoMapeable.CuotaMensual),
+                s("C10", CampoMapeable.DiaDePago), s("E10", CampoMapeable.PlazoEnCuotas), s("E12", CampoMapeable.TipoDeCambio),
+                tj("A15", CampoMapeable.TarjetaOrden), tj("B15", CampoMapeable.TarjetaNumero), tj("C15", CampoMapeable.TarjetaSaldoEnCordobas),
+                tj("D15", CampoMapeable.TarjetaSaldoEnDolares), tj("E15", CampoMapeable.TarjetaSaldoDolarizado),
+                new FilaDeMapeo(h, "E25", TipoDeMapeo.TotalCalculado, CampoMapeable.TotalSaldosDolarizados),
+                b("A62", CampoMapeable.CuotaNumero), b("B62", CampoMapeable.CuotaFechaDeVencimiento), b("C62", CampoMapeable.CuotaMonto),
+                b("D62", CampoMapeable.CuotaFechaDePago), b("E62", CampoMapeable.CuotaMontoPagado),
+                new FilaDeMapeo(h, "C110", TipoDeMapeo.TotalCalculado, CampoMapeable.TotalMontosDeCuota),
+            };
+        }
+
+        private static Guid UnBorradorTcPublicable(EscenarioDeSteps e)
+        {
+            return UnBorradorTcPublicable(e, "v01");
+        }
+
+        private static Guid UnBorradorTcPublicable(EscenarioDeSteps e, string nombre)
+        {
+            var id = UnaVersion(e, EstadoDeVersionDePlantilla.Borrador, nombre, 48, Plantillas.TcV01, producto: ProductoCrediticio.Tarjeta);
+            SembrarMapeo(e, id, MapeoTcV01());
+            return id;
+        }
+
+        [Fact]
+        public void PA12_VAC_01_PublicarLaTcV01_NoPasaAHistoricaLaVigenteDePrestamo()
+        {
+            var e = SoloS26();
+            var v07 = UnaVersion(e, EstadoDeVersionDePlantilla.Vigente, "v07");
+            var tc = UnBorradorTcPublicable(e);
+
+            e.ComoOficial.Update(Publicar(tc));
+
+            Assert.Equal((int)EstadoDeVersionDePlantilla.Vigente, Estado(e, tc));
+            Assert.Equal((int)EstadoDeVersionDePlantilla.Vigente, Estado(e, v07));
+            Assert.NotNull(Valor(e, tc, "sanic_huella"));
+        }
+
+        [Fact]
+        public void PA12_VAC_02_PublicarLaTcV02_PasaAHistoricaLaTcV01_YNoTocaLaDePrestamo()
+        {
+            var e = SoloS26();
+            var v07 = UnaVersion(e, EstadoDeVersionDePlantilla.Vigente, "v07");
+            var tcV01 = UnaVersion(e, EstadoDeVersionDePlantilla.Vigente, "v01", 48, producto: ProductoCrediticio.Tarjeta);
+            var tcV02 = UnBorradorTcPublicable(e, "v02");
+
+            e.ComoOficial.Update(Publicar(tcV02));
+
+            Assert.Equal((int)EstadoDeVersionDePlantilla.Vigente, Estado(e, tcV02));
+            Assert.Equal((int)EstadoDeVersionDePlantilla.Historica, Estado(e, tcV01));
+            Assert.Equal((int)EstadoDeVersionDePlantilla.Vigente, Estado(e, v07));
+        }
+
+        [Fact]
+        public void PA12_VAC_03_PublicarUnaTcConElMapeoDeLaV07_CARP_VER_007_PorqueLeFaltaElBloqueDeTarjetas()
+        {
+            var e = SoloS26();
+            var id = UnaVersion(e, EstadoDeVersionDePlantilla.Borrador, "v08", 60, Plantillas.V07, producto: ProductoCrediticio.Tarjeta);
+            SembrarMapeo(e, id, MapeoV07());
+
+            var error = Assert.Throws<InvalidPluginExecutionException>(() => e.ComoOficial.Update(Publicar(id)));
+
+            Assert.StartsWith("El mapeo no se puede publicar: ", error.Message);   // CARP-VER-007
+            Assert.Contains("una versión de tarjeta tiene que mapear el bloque de tarjetas", error.Message);
+            Assert.Contains("una versión de tarjeta no mapea 'Número de arreglo'", error.Message);
+            Assert.Equal((int)EstadoDeVersionDePlantilla.Borrador, Estado(e, id));
+        }
+
         private static byte[] NoEsUnLibro()
         {
             return System.Text.Encoding.UTF8.GetBytes("esto no es un libro de Excel");
@@ -450,6 +528,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Steps
                 var otra = new Entity(TablaVersion);
                 otra["sanic_nombre"] = "v99";
                 otra["sanic_capacidad"] = 60;
+                otra["sanic_producto"] = new OptionSetValue((int)ProductoCrediticio.Prestamo);   // del mismo producto: es la que cuenta (D-53)
                 otra["sanic_estado"] = Opcion(EstadoDeVersionDePlantilla.Vigente);
                 otra["sanic_huella"] = HuellaDePartida;
                 otra["sanic_fechaaprobacion"] = DateTime.UtcNow;
@@ -740,7 +819,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Steps
             var ejecucion = Assert.Single(EjecucionesDe<VersionPlantillaActualizarStep>(e));
             Assert.Null(ejecucion.Excepcion);
             var imagen = ejecucion.Contexto.PreEntityImages["PreImagen"];
-            Assert.Equal(Ordenadas(new[] { "statecode", "statuscode", "sanic_nombre", "sanic_estado", "sanic_capacidad", "sanic_carp_tbl_versionplantillaid" }), Ordenadas(imagen.Attributes.Keys));   // las nulas (huella, fecha y aprobador) no vienen
+            Assert.Equal(Ordenadas(new[] { "statecode", "statuscode", "sanic_nombre", "sanic_estado", "sanic_capacidad", "sanic_producto", "sanic_carp_tbl_versionplantillaid" }), Ordenadas(imagen.Attributes.Keys));   // las nulas (huella, fecha, aprobador y prefijo) no vienen
             Assert.Empty(AgregadasPorLosSteps(Assert.Single(Escrituras(e, TablaVersion))));
         }
 

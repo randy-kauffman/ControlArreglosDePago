@@ -65,7 +65,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Steps
             var create = Assert.Single(calendario.RegistrosEsperados, r => r.Mensaje == "Create");
             Assert.Empty(create.Filtro);
             Assert.Empty(Assert.Single(actualizar.RegistrosEsperados).Filtro);
-            Assert.Equal(43, Assert.Single(actualizar.RegistrosEsperados).ColumnasDePreImagen.Count);
+            Assert.Equal(48, Assert.Single(actualizar.RegistrosEsperados).ColumnasDePreImagen.Count);   // 43 de 1.1.0 + 5 de 1.2.0
         }
 
         [Theory]

@@ -15,7 +15,7 @@ namespace Sanic.Carp.Plugins.Dominio.Plantilla
         /// En este orden, y gana el primero:
         /// <list type="number">
         /// <item><c>Lecturas.ArchivoDeLaVersion</c> es <c>null</c> ⇒ <c>CARP-VER-005</c> (un archivo de cero bytes no es "sin archivo": sigue y falla en el paso 4 con <c>CARP-VER-006</c>).</item>
-        /// <item><c>Lecturas.FilasDeMapeoActivas</c> y <c>ValidadorDePublicacion.Validar(Capacidad, filas)</c>: si devuelve errores ⇒ <c>Rechazar(ReglasDeVersion.ErrorDeLaPublicacion(errores))</c>, con TODOS
+        /// <item><c>Lecturas.FilasDeMapeoActivas</c> y <c>ValidadorDePublicacion.Validar(Capacidad, filas, Producto)</c> (geometría y reglas del producto, diseno/09 5.4): si devuelve errores ⇒ <c>Rechazar(ReglasDeVersion.ErrorDeLaPublicacion(errores))</c>, con TODOS
         /// (<c>CARP-VER-007</c> y/o <c>-008</c>). Se evalúa ANTES de abrir el archivo: un mapeo mal armado no llega al generador.</item>
         /// <item><c>Prueba.CalcularHuella(archivo)</c> (una vez) y <c>Prueba.Probar(archivo, huella, filas, Capacidad)</c>: <see cref="FallaDeLaGeneracionDePrueba.PlantillaInvalida"/> ⇒ <c>CARP-VER-006</c>;
         /// <see cref="FallaDeLaGeneracionDePrueba.FormatoInvalido"/> ⇒ <c>CARP-VER-009</c> con <c>Detalle</c> (incluye la hoja inexistente: el generador responde con las hojas reales).</item>
@@ -34,7 +34,7 @@ namespace Sanic.Carp.Plugins.Dominio.Plantilla
 
             // Paso 2: el mapeo se valida ANTES de abrir el archivo; un mapeo mal armado no llega al generador.
             var filas = pedido.Lecturas.FilasDeMapeoActivas(pedido.VersionId);
-            var errores = ValidadorDePublicacion.Validar(pedido.Capacidad, filas);
+            var errores = ValidadorDePublicacion.Validar(pedido.Capacidad, filas, pedido.Producto);
             if (errores.Count > 0) return ResultadoDeEvaluacion.Rechazar(ReglasDeVersion.ErrorDeLaPublicacion(errores));
 
             // Paso 3: la huella se calcula una vez y es la que se guarda (D-15).

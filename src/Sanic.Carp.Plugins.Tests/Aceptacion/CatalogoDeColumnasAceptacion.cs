@@ -216,14 +216,16 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion
                 "sanic_instantaneanombre", "sanic_instantaneacedula", "sanic_instantaneacorreo", "sanic_instantaneacelular",
                 "sanic_fechaformalizado", "sanic_formalizadoporid", "sanic_fechadescarte", "sanic_descartadoporid",
                 "sanic_fechaanulacion", "sanic_anuladoporid", "sanic_fechareapertura", "sanic_reabiertoporid",
-                "sanic_cantidadreaperturas", "sanic_fechatermino", "sanic_versionplantillaid", "sanic_nombre"
+                "sanic_cantidadreaperturas", "sanic_fechatermino", "sanic_versionplantillaid", "sanic_nombre",
+                "sanic_totalcordobas", "sanic_totaldolares"
             }, t.SoloSistema);
             AssertConjunto("de gesto", new[] { "sanic_motivodescarte", "sanic_motivoanulacion", "sanic_motivoreapertura" }, t.DeGesto);
             AssertConjunto("datos del acuerdo", new[]
             {
                 "sanic_producto", "sanic_numeroproducto", "sanic_tipo", "sanic_moneda", "sanic_canalorigen", "sanic_saldoinicial",
                 "sanic_montoabonado", "sanic_plazo", "sanic_cuotamensual", "sanic_fechainicio", "sanic_fechafin", "sanic_cuentadebitar",
-                "sanic_fechaformalizacion", "sanic_comentarios", "sanic_clienteid", "sanic_oficialid"
+                "sanic_fechaformalizacion", "sanic_comentarios", "sanic_clienteid", "sanic_oficialid",
+                "sanic_tipocambio", "sanic_congelacargos", "sanic_diapago"
             }, t.DatosDelAcuerdo);
             AssertConjunto("libres", new[] { "sanic_conversacionid" }, t.Libres);
             // 2026-11-03: sanic_documentofirmado (archivo) la rige S-38 (ReglasDeDocumentoFirmado), no la regla de las 43 columnas: va aparte, como sanic_archivo seria de otro step.
@@ -248,7 +250,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion
             AssertConjunto("solo-sistema", new[] { "sanic_huella", "sanic_fechaaprobacion", "sanic_aprobadoporid" }, t.SoloSistema);
             AssertConjunto("de gesto", new[] { "sanic_estado" }, t.DeGesto);
             AssertConjunto("datos del acuerdo", new string[0], t.DatosDelAcuerdo);
-            AssertConjunto("libres", new[] { "sanic_nombre", "sanic_archivo", "sanic_capacidad" }, t.Libres);
+            AssertConjunto("libres", new[] { "sanic_nombre", "sanic_archivo", "sanic_capacidad", "sanic_producto", "sanic_prefijoarchivo" }, t.Libres);
             AssertConjunto("aparte", new[] { "statecode", "statuscode" }, t.Aparte);
         }
 

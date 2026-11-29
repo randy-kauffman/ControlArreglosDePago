@@ -23,12 +23,13 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Steps
             return Escenario(propietario: false, crear: true);
         }
 
-        /// <summary>Un alta válida de una versión: nombre <c>v08</c> y capacidad 60; sin estado (lo pone el step).</summary>
+        /// <summary>Un alta válida de una versión: nombre <c>v08</c>, capacidad 60 y producto Préstamo; sin estado (lo pone el step).</summary>
         private static Entity UnAlta(params object[] paresNombreValor)
         {
             var fila = new Entity(TablaVersion);
             fila["sanic_nombre"] = "v08";
             fila["sanic_capacidad"] = 60;
+            fila["sanic_producto"] = new OptionSetValue((int)ProductoCrediticio.Prestamo);   // obligatorio desde 1.2.0 (CARP-VER-015)
             for (int i = 0; i < paresNombreValor.Length; i += 2) fila[(string)paresNombreValor[i]] = paresNombreValor[i + 1];
             return fila;
         }

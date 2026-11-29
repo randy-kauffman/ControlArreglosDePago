@@ -815,6 +815,9 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Dobles
         {
             var real = LectorDeFixtures.Abrir(archivo).Entidad(Ruta(ruta));
             var propia = Constructor(clave).Construir();
+            // Las muestras de Dev son de 1.1.0: la fila real de la versión no tiene sanic_producto (1.2.0, diseno/09 4.4), que el constructor siembra como una versión
+            // ya migrada. Se compara la forma sin esa columna hasta renovar la muestra (lote 5 de 1.2.0).
+            if (propia.LogicalName == "sanic_carp_tbl_versionplantilla") propia.Attributes.Remove("sanic_producto");
             var almacen = new OrganizationServiceEnMemoria();
             almacen.Sembrar(propia);
 

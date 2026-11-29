@@ -15,11 +15,13 @@ namespace Sanic.Carp.Plugins.Dominio.Plantilla
     {
         private static readonly IReadOnlyList<string> PreImagen = new ReadOnlyCollection<string>(new[]
         {
-            "statecode", "statuscode", "sanic_nombre", "sanic_estado", "sanic_capacidad", "sanic_huella", "sanic_fechaaprobacion", "sanic_aprobadoporid"
+            "statecode", "statuscode", "sanic_nombre", "sanic_estado", "sanic_capacidad", "sanic_huella", "sanic_fechaaprobacion", "sanic_aprobadoporid",
+            "sanic_producto", "sanic_prefijoarchivo"
         });
 
         /// <summary>
-        /// Las 8 columnas de la pre-imagen <c>PreImagen</c> de S-26 (seccion 5), en ese orden. Son las columnas VIGILADAS de la regla: lo que no está aquí (<c>sanic_archivo</c>, que rige S-27;
+        /// Las 10 columnas de la pre-imagen <c>PreImagen</c> de S-26 (seccion 5), en ese orden: las 8 de 1.1.0 y, desde 1.2.0, <c>sanic_producto</c> y <c>sanic_prefijoarchivo</c>
+        /// (diseno/09 4.4: no cambian fuera de Borrador). Son las columnas VIGILADAS de la regla: lo que no está aquí (<c>sanic_archivo</c>, que rige S-27;
         /// <c>ownerid</c>, que rige S-12; <c>modifiedon</c> y el id primario) no cuenta como cambio.
         /// </summary>
         public static IReadOnlyList<string> ColumnasDeLaPreImagen { get { return PreImagen; } }
@@ -46,6 +48,23 @@ namespace Sanic.Carp.Plugins.Dominio.Plantilla
         private const string ColFechaAprobacion = "sanic_fechaaprobacion";
         private const string ColAprobadoPor = "sanic_aprobadoporid";
         private const string ColArchivo = "sanic_archivo";
+        private const string ColProducto = "sanic_producto";
+        private const string ColPrefijo = "sanic_prefijoarchivo";
+
+        // Un producto es válido si es una opción definida del choice; null, ausente o un valor desconocido no lo son (falla cerrado).
+        private static bool ProductoValido(object valor)
+        {
+            var opcion = Opcion(valor);
+            return opcion.HasValue && Enum.IsDefined(typeof(ProductoCrediticio), opcion.Value);
+        }
+
+        /// <summary>El <c>sanic_producto</c> efectivo: el del <c>Target</c> si viene, si no el de la pre-imagen. <c>null</c> si no es un producto válido.</summary>
+        public static ProductoCrediticio? ProductoEfectivo(IReadOnlyDictionary<string, object> target, IReadOnlyDictionary<string, object> preImagen)
+        {
+            object valor;
+            if (!target.TryGetValue(ColProducto, out valor)) preImagen.TryGetValue(ColProducto, out valor);
+            return ProductoValido(valor) ? (ProductoCrediticio?)(ProductoCrediticio)Opcion(valor).Value : null;
+        }
 
         // El choice llega como ValorDeOpcion (Target neutro) o como int; cualquier otra cosa (null incluido) no es una opcion.
         private static int? Opcion(object valor)
@@ -75,6 +94,9 @@ namespace Sanic.Carp.Plugins.Dominio.Plantilla
                 if (!opcion.HasValue || opcion.Value != Borrador) return CodigosDeError.VER_001.Crear();
             }
             if (Presente(pedido.Target, ColHuella) || Presente(pedido.Target, ColFechaAprobacion) || Presente(pedido.Target, ColAprobadoPor)) return CodigosDeError.VER_002.Crear();
+            object producto;
+            pedido.Target.TryGetValue(ColProducto, out producto);
+            if (!ProductoValido(producto)) return CodigosDeError.VER_015.Crear();
             object nombre;
             pedido.Target.TryGetValue(ColNombre, out nombre);
             if (!NombreTieneFormatoDeVersion(nombre as string)) return CodigosDeError.VER_012.Crear();
@@ -86,6 +108,7 @@ namespace Sanic.Carp.Plugins.Dominio.Plantilla
         /// <list type="number">
         /// <item><c>sanic_estado</c> presente (clave en el <c>Target</c> con valor no nulo) y distinto de Borrador ⇒ <c>CARP-VER-001</c>. Ausente o <c>null</c> pasa (una versión nace siempre en Borrador, DC-19).</item>
         /// <item><c>sanic_huella</c> (texto no vacío), <c>sanic_fechaaprobacion</c> o <c>sanic_aprobadoporid</c> presentes (valor no nulo) ⇒ <c>CARP-VER-002</c>.</item>
+        /// <item><c>sanic_producto</c> ausente, nulo o que no es una opción de <see cref="ProductoCrediticio"/> ⇒ <c>CARP-VER-015</c> (diseno/09 4.4).</item>
         /// <item><c>sanic_nombre</c> ausente, nulo, vacío o que no cumple <see cref="NombreTieneFormatoDeVersion"/> ⇒ <c>CARP-VER-012</c> (la unicidad la da K-03, no esta regla).</item>
         /// </list>
         /// La identidad se pregunta UNA vez y solo si hay algo que rechazar (camino barato): <c>EsEscrituraDelSistema</c> ⇒ permite sin tocar el <c>Target</c>. Sin nada que rechazar permite sin consultar
@@ -132,6 +155,9 @@ namespace Sanic.Carp.Plugins.Dominio.Plantilla
                 if (CambioLaColumna(pedido, columna)) cambiadas.Add(columna);
             if (cambiadas.Count == 0) return DecisionDeVersion.Permitir();
 
+            // Paso 1b (diseno/09 8): una versión de antes de 1.2.0 (sin producto) completa producto y prefijo en cualquier estado, sin otro cambio.
+            if (EsMigracionDelProducto(pedido, cambiadas)) return DecisionDeVersion.Permitir();
+
             // Paso 2: DC-03, una sola pregunta.
             if (pedido.Identidad.EsEscrituraDelSistema) return DecisionDeVersion.Permitir();
 
@@ -144,6 +170,7 @@ namespace Sanic.Carp.Plugins.Dominio.Plantilla
             // Paso 4: Borrador.
             if (cambiadas.Contains(ColEstadoNativo) || cambiadas.Contains(ColMotivoNativo)) return Rechazo(CodigosDeError.VER_014);
             if (cambiadas.Contains(ColHuella) || cambiadas.Contains(ColFechaAprobacion) || cambiadas.Contains(ColAprobadoPor)) return Rechazo(CodigosDeError.VER_002);
+            if (cambiadas.Contains(ColProducto) && ProductoEfectivo(pedido.Target, pedido.PreImagen) == null) return Rechazo(CodigosDeError.VER_015);
 
             if (cambiadas.Contains(ColEstado))
             {
@@ -152,7 +179,10 @@ namespace Sanic.Carp.Plugins.Dominio.Plantilla
                 var destino = Opcion(nuevo);
                 if (!destino.HasValue || destino.Value != (int)EstadoDeVersionDePlantilla.Vigente) return Rechazo(CodigosDeError.VER_004);
                 // Publicar no admite otros cambios; un archivo en el mismo guardado esquivaria la huella (2.8, CARP-VER-013).
-                if (cambiadas.Contains(ColNombre) || cambiadas.Contains(ColCapacidad) || pedido.Target.ContainsKey(ColArchivo)) return Rechazo(CodigosDeError.VER_013);
+                if (cambiadas.Contains(ColNombre) || cambiadas.Contains(ColCapacidad) || cambiadas.Contains(ColProducto) || cambiadas.Contains(ColPrefijo)
+                    || pedido.Target.ContainsKey(ColArchivo)) return Rechazo(CodigosDeError.VER_013);
+                // diseno/09 5.4: el mapeo se valida según el producto; sin producto no se publica.
+                if (ProductoEfectivo(pedido.Target, pedido.PreImagen) == null) return Rechazo(CodigosDeError.VER_015);
                 return DecisionDeVersion.Publicar();
             }
 
@@ -163,6 +193,19 @@ namespace Sanic.Carp.Plugins.Dominio.Plantilla
                 if (!NombreTieneFormatoDeVersion(nombre as string)) return Rechazo(CodigosDeError.VER_012);
             }
             return DecisionDeVersion.Permitir();
+        }
+
+        // Migración de 1.1.0 (diseno/09 8): la pre-imagen no tiene un producto válido, cambia el producto a uno válido y lo único que cambia es producto y, opcionalmente, prefijo.
+        // No depende de la identidad ni del estado: la herramienta de instalación no escribe como SYSTEM y la v07 está Vigente.
+        private static bool EsMigracionDelProducto(PedidoDeVersion pedido, HashSet<string> cambiadas)
+        {
+            if (!cambiadas.Contains(ColProducto)) return false;
+            foreach (var columna in cambiadas)
+                if (columna != ColProducto && columna != ColPrefijo) return false;
+            object previo, nuevo;
+            pedido.PreImagen.TryGetValue(ColProducto, out previo);
+            pedido.Target.TryGetValue(ColProducto, out nuevo);
+            return !ProductoValido(previo) && ProductoValido(nuevo);
         }
 
         private static DecisionDeVersion Rechazo(DefinicionDeError definicion)

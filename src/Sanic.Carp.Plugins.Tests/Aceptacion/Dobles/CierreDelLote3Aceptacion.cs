@@ -39,7 +39,8 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Dobles
             { "Mapeo de celda", "sanic_carp_tbl_mapeocelda" },
             { "Generación de formato", "sanic_carp_tbl_generacionformato" },
             { "Usuario", "systemuser" },
-            { "Email (estándar)", "email" }
+            { "Email (estándar)", "email" },
+            { "Tarjeta del arreglo", "sanic_carp_tbl_tarjetaarreglo" }
         };
 
         /// <summary>Las 19 relaciones de la sección 6.2 del diccionario, leídas por esta prueba (no por el doble): id, nombre, tabla padre, tabla hija y lookup.</summary>
@@ -66,7 +67,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Dobles
         public void CL3_H1_00_ElDiccionarioTrae19RelacionesYLaPruebaLasLee()
         {
             // cierre del lote 3, revisión vuelta 2, H1 (guarda: si el diccionario cambia, la teoría de abajo no puede quedarse corta en silencio)
-            Assert.Equal(19, Relaciones().Count());
+            Assert.Equal(20, Relaciones().Count());   // REL-20 (tarjetas) desde 1.2.0
         }
 
         [Theory]
