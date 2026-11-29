@@ -576,6 +576,9 @@ namespace Sanic.Carp.Plugins.Dominio.Arreglo
                     if (EsTarjeta(Valor(preImagen, ColProducto)))
                     {
                         if (Valor(preImagen, ColCongelamiento) == null) return ResultadoDeEvaluacion.Rechazar(CodigosDeError.ARR_019.Crear());
+                        // D-51: una tarjeta no está en dos arreglos Vigentes.
+                        var choques = consecutivos.TarjetasEnOtrosVigentes(pedido.ArregloId);
+                        if (choques.Count > 0) return ResultadoDeEvaluacion.Rechazar(CodigosDeError.ARR_030.Crear(string.Join(", ", choques)));
                         escribir[ColFormalizadoPor] = actor;
                         escribir[ColFechaFormalizado] = ahora;
                         break;
@@ -627,7 +630,12 @@ namespace Sanic.Carp.Plugins.Dominio.Arreglo
                     if (!jefatura.EsJefatura()) return ResultadoDeEvaluacion.Rechazar(CodigosDeError.ARR_016.Crear());
 
                     // D-43 (2026-11-04): Terminado -> Vigente tampoco puede dejar dos Vigentes en el credito. Reabrir un Vigente (descongelar) no crea otro: no se revisa.
-                    if (gesto == Gesto.ReabrirTerminado)
+                    if (gesto == Gesto.ReabrirTerminado && EsTarjeta(Valor(preImagen, ColProducto)))
+                    {
+                        var choques = consecutivos.TarjetasEnOtrosVigentes(pedido.ArregloId);
+                        if (choques.Count > 0) return ResultadoDeEvaluacion.Rechazar(CodigosDeError.ARR_031.Crear(string.Join(", ", choques)));
+                    }
+                    else if (gesto == Gesto.ReabrirTerminado)
                     {
                         var numeroDelCredito = NormalizadorDeTexto.NumeroDeProducto(Valor(preImagen, ColNumeroProducto) as string);
                         if (numeroDelCredito != null)

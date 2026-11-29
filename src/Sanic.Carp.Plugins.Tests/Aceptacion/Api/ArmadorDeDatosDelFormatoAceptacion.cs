@@ -20,7 +20,8 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioApi
         private static readonly string[] LasVeinteClaves =
         {
             "fechaFormalizacion", "oficial", "clienteNombre", "clienteCedula", "clienteCorreo", "clienteCelular", "numeroProducto", "tipo", "numeroArreglo",
-            "saldoInicial", "montoAbonado", "saldoRemanente", "plazo", "cuota", "totalPagar", "fechaInicio", "fechaFin", "cuentaDebitar", "comentarios", "moneda"
+            "saldoInicial", "montoAbonado", "saldoRemanente", "plazo", "cuota", "totalPagar", "fechaInicio", "fechaFin", "cuentaDebitar", "comentarios", "moneda",
+            "tipoCambio", "congelaCargos", "diaPago"   // 1.2.0 (diseno/09 4.4): viajan siempre; un préstamo las manda en null
         };
 
         private static FilaDeDatos Fila(IDictionary<string, object> valores)
@@ -102,7 +103,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioApi
 
             var datos = ArmadorDeDatosDelFormato.Armar(Fila(minimo), new FilaDeDatos[0], sinCliente, null, null);
 
-            Assert.Equal(20, datos.Valores.Count);
+            Assert.Equal(23, datos.Valores.Count);   // 20 + las 3 de TC (1.2.0)
             Assert.True(new HashSet<string>(LasVeinteClaves, StringComparer.Ordinal).SetEquals(datos.Valores.Keys));
             var conNulo = new[]
             {
@@ -350,7 +351,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioApi
                 "sanic_nombre", "statecode", "statuscode", "sanic_clienteid", "sanic_oficialid", "sanic_producto", "sanic_numeroproducto", "sanic_tipo", "sanic_moneda", "sanic_numeroarreglo",
                 "sanic_numeroprovisional", "sanic_saldoinicial", "sanic_montoabonado", "sanic_saldoremanente", "sanic_cuotamensual", "sanic_totalpagar", "sanic_plazo", "sanic_fechainicio",
                 "sanic_fechafin", "sanic_fechaformalizacion", "sanic_cuentadebitar", "sanic_comentarios", "sanic_fechacongelamiento", "sanic_instantaneanombre", "sanic_instantaneacedula",
-                "sanic_instantaneacorreo", "sanic_instantaneacelular", "sanic_versionplantillaid"
+                "sanic_instantaneacorreo", "sanic_instantaneacelular", "sanic_versionplantillaid", "sanic_tipocambio", "sanic_congelacargos", "sanic_diapago"
             }, ArmadorDeDatosDelFormato.ColumnasDelArreglo.ToArray());
             Assert.Equal(new[] { "sanic_numero", "sanic_fechavencimiento", "sanic_monto", "sanic_fechapago", "sanic_montopagado" }, ArmadorDeDatosDelFormato.ColumnasDeLaCuota.ToArray());
             Assert.Equal(new[] { "sanic_nombrecompleto", "sanic_cedula", "sanic_correo", "sanic_celular" }, ArmadorDeDatosDelFormato.ColumnasDelCliente.ToArray());

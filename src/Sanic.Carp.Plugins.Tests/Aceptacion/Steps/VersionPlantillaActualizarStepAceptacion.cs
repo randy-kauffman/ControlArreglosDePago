@@ -819,7 +819,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Steps
             var ejecucion = Assert.Single(EjecucionesDe<VersionPlantillaActualizarStep>(e));
             Assert.Null(ejecucion.Excepcion);
             var imagen = ejecucion.Contexto.PreEntityImages["PreImagen"];
-            Assert.Equal(Ordenadas(new[] { "statecode", "statuscode", "sanic_nombre", "sanic_estado", "sanic_capacidad", "sanic_producto", "sanic_carp_tbl_versionplantillaid" }), Ordenadas(imagen.Attributes.Keys));   // las nulas (huella, fecha, aprobador y prefijo) no vienen
+            Assert.Equal(Ordenadas(new[] { "statecode", "statuscode", "sanic_nombre", "sanic_estado", "sanic_capacidad", "sanic_producto", "sanic_prefijoarchivo", "sanic_carp_tbl_versionplantillaid" }), Ordenadas(imagen.Attributes.Keys));   // las nulas (huella, fecha y aprobador) no vienen
             Assert.Empty(AgregadasPorLosSteps(Assert.Single(Escrituras(e, TablaVersion))));
         }
 

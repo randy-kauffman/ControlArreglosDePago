@@ -22,6 +22,12 @@ namespace Sanic.Carp.Plugins.Dominio.Arreglo
         IReadOnlyList<int?> VigentesDelCredito(string numeroProducto, Guid excluirId);
 
         /// <summary>
+        /// diseno/09 D-51: por cada tarjeta del arreglo <paramref name="arregloId"/> que también está en OTRO arreglo Vigente, un texto "tarjeta &lt;número&gt; en &lt;código del arreglo&gt;". Vacía si
+        /// ninguna. Se lee con SYSTEM.
+        /// </summary>
+        IReadOnlyList<string> TarjetasEnOtrosVigentes(Guid arregloId);
+
+        /// <summary>
         /// Los <c>sanic_producto</c> (valor del choice) de los OTROS arreglos, en CUALQUIER estado, que tienen el mismo <paramref name="numeroProducto"/> (ya normalizado). <paramref name="excluirId"/> no cuenta
         /// (<c>Guid.Empty</c> en un alta). Sin repetidos. Sirve para que un número de crédito no figure con dos productos (D-43, 2026-11-04). Se lee con SYSTEM.
         /// </summary>

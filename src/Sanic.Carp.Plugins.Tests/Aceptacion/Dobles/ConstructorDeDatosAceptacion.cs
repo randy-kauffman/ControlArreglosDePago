@@ -315,7 +315,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.Dobles
         public void PA_CDD_05_NingunTextoParecerDatoRealSalvoLosPatronesDeSistema(string clave, string tabla)
         {
             var fila = ComoLaDejaElAlmacen(clave);
-            var deSistema = new[] { "sanic_nombre", "sanic_huellamessageid", "sanic_hoja", "sanic_celda" };
+            var deSistema = new[] { "sanic_nombre", "sanic_huellamessageid", "sanic_hoja", "sanic_celda", "sanic_prefijoarchivo" };   // el prefijo es el código del formulario (D-55), no un dato
 
             foreach (var par in fila.Attributes.Where(p => p.Value is string && !deSistema.Contains(p.Key)))
             {

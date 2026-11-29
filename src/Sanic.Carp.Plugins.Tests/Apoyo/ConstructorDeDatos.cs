@@ -287,7 +287,8 @@ namespace Sanic.Carp.Plugins.Tests.Apoyo
             var constructor = ConEstadoActivo(ConPropietario(new ConstructorDeFila("sanic_carp_tbl_versionplantilla"))
                 .Con("sanic_nombre", "v" + (10 + n % 990).ToString(CultureInfo.InvariantCulture))
                 .Con("sanic_capacidad", 60)
-                .Con("sanic_producto", new OptionSetValue((int)ProductoCrediticio.Prestamo))   // 1.2.0: una versión ya migrada (diseno/09 4.4)
+                .Con("sanic_producto", new OptionSetValue((int)ProductoCrediticio.Prestamo))   // 1.2.0: una versión ya migrada (diseno/09 4.4 y 8)
+                .Con("sanic_prefijoarchivo", "F-NIC-0000052")
                 .Con("sanic_estado", new OptionSetValue((int)estado)));
             if (estado != EstadoDeVersionDePlantilla.Borrador)
                 constructor.Con("sanic_fechaaprobacion", Ahora.AddDays(-5)).Con("sanic_aprobadoporid", Ref("systemuser"));

@@ -29,8 +29,18 @@ namespace Sanic.Carp.Plugins.Api
             "sanic_nombre", "statecode", "statuscode", "sanic_clienteid", "sanic_oficialid", "sanic_producto", "sanic_numeroproducto", "sanic_tipo", "sanic_moneda", "sanic_numeroarreglo",
             "sanic_numeroprovisional", "sanic_saldoinicial", "sanic_montoabonado", "sanic_saldoremanente", "sanic_cuotamensual", "sanic_totalpagar", "sanic_plazo", "sanic_fechainicio",
             "sanic_fechafin", "sanic_fechaformalizacion", "sanic_cuentadebitar", "sanic_comentarios", "sanic_fechacongelamiento", "sanic_instantaneanombre", "sanic_instantaneacedula",
-            "sanic_instantaneacorreo", "sanic_instantaneacelular", "sanic_versionplantillaid"
+            "sanic_instantaneacorreo", "sanic_instantaneacelular", "sanic_versionplantillaid",
+            // 1.2.0 (diseno/09 4.2 y 4.4): las claves de TC.
+            "sanic_tipocambio", "sanic_congelacargos", "sanic_diapago"
         });
+
+        private static readonly IReadOnlyList<string> _columnasDeLaTarjeta = new ReadOnlyCollection<string>(new[]
+        {
+            "sanic_orden", "sanic_numerotarjeta", "sanic_saldocordobas", "sanic_saldodolares", "sanic_saldodolarizado"
+        });
+
+        /// <summary>Las columnas de <c>sanic_carp_tbl_tarjetaarreglo</c> que el formato TC imprime.</summary>
+        public static IReadOnlyList<string> ColumnasDeLaTarjeta { get { return _columnasDeLaTarjeta; } }
 
         private static readonly IReadOnlyList<string> _columnasDeLaCuota = new ReadOnlyCollection<string>(new[]
         {
@@ -87,6 +97,14 @@ namespace Sanic.Carp.Plugins.Api
         /// </summary>
         public static DatosArreglo Armar(FilaDeDatos arreglo, IReadOnlyList<FilaDeDatos> cuotas, DatosDelClienteParaElFormato cliente, string oficial, int? numeroDeArreglo)
         {
+            return Armar(arreglo, cuotas, cliente, oficial, numeroDeArreglo, new FilaDeDatos[0]);
+        }
+
+        /// <summary>Como el de arriba, más las tarjetas de un arreglo TC (por orden) y las claves de TC: tipo de cambio, congela cargos (SI o NO) y día de pago (diseno/09 4.4).</summary>
+        public static DatosArreglo Armar(FilaDeDatos arreglo, IReadOnlyList<FilaDeDatos> cuotas, DatosDelClienteParaElFormato cliente, string oficial, int? numeroDeArreglo,
+            IReadOnlyList<FilaDeDatos> tarjetas)
+        {
+            if (tarjetas == null) throw new ArgumentNullException(nameof(tarjetas));
             if (arreglo == null) throw new ArgumentNullException(nameof(arreglo));
             if (cuotas == null) throw new ArgumentNullException(nameof(cuotas));
             if (cliente == null) throw new ArgumentNullException(nameof(cliente));
@@ -113,8 +131,20 @@ namespace Sanic.Carp.Plugins.Api
                 { ClavesDelGenerador.Clave(CampoMapeable.FechaDeFinalizacion), FechaOpcional(arreglo, "sanic_fechafin") },
                 { ClavesDelGenerador.Clave(CampoMapeable.CuentaADebitar), Texto(arreglo, "sanic_cuentadebitar") },
                 { ClavesDelGenerador.Clave(CampoMapeable.Comentarios), Texto(arreglo, "sanic_comentarios") },
-                { ClavesDelGenerador.Clave(CampoMapeable.Moneda), TextoDeLaMoneda(arreglo) }
+                { ClavesDelGenerador.Clave(CampoMapeable.Moneda), TextoDeLaMoneda(arreglo) },
+                { ClavesDelGenerador.Clave(CampoMapeable.TipoDeCambio), DecimalOpcional(arreglo, "sanic_tipocambio") },
+                { ClavesDelGenerador.Clave(CampoMapeable.CongelaCargosEIntereses), TextoDeCongela(arreglo) },
+                { ClavesDelGenerador.Clave(CampoMapeable.DiaDePago), EnteroOpcional(arreglo, "sanic_diapago") }
             };
+
+            var deTarjetas = new List<TarjetaDato>(tarjetas.Count);
+            foreach (var t in tarjetas)
+            {
+                if (t == null) throw new ArgumentNullException(nameof(tarjetas), "Una tarjeta es nula.");
+                deTarjetas.Add(new TarjetaDato(EnteroRequerido(t, "sanic_orden"), Texto(t, "sanic_numerotarjeta"), DecimalRequerido(t, "sanic_saldocordobas"),
+                    DecimalRequerido(t, "sanic_saldodolares"), DecimalOpcional(t, "sanic_saldodolarizado") ?? 0m));
+            }
+            deTarjetas.Sort((a, b) => a.Orden.CompareTo(b.Orden));
 
             var lista = new List<CuotaDato>(cuotas.Count);
             foreach (var cuota in cuotas)
@@ -126,7 +156,7 @@ namespace Sanic.Carp.Plugins.Api
             }
             lista.Sort((a, b) => a.Numero.CompareTo(b.Numero));
 
-            return new DatosArreglo(new ReadOnlyDictionary<string, object>(valores), plazo, lista);
+            return new DatosArreglo(new ReadOnlyDictionary<string, object>(valores), plazo, lista, deTarjetas);
         }
 
         // ---- lectura tipada de filas: un tipo equivocado es un defecto, no un rechazo de negocio ----
@@ -177,6 +207,22 @@ namespace Sanic.Carp.Plugins.Api
             object valor;
             if (!fila.Valores.TryGetValue(columna, out valor) || !(valor is int)) throw Equivocado(columna, "un entero presente");
             return (int)valor;
+        }
+
+        private static object EnteroOpcional(FilaDeDatos fila, string columna)
+        {
+            object valor;
+            if (!fila.Valores.TryGetValue(columna, out valor) || valor == null) return null;
+            if (!(valor is int)) throw Equivocado(columna, "un entero");
+            return (int)valor;
+        }
+
+        private static string TextoDeCongela(FilaDeDatos arreglo)
+        {
+            object valor;
+            if (!arreglo.Valores.TryGetValue("sanic_congelacargos", out valor) || valor == null) return null;
+            if (!(valor is bool)) throw Equivocado("sanic_congelacargos", "un sí/no");
+            return (bool)valor ? "SI" : "NO";
         }
 
         private static int? OpcionOpcional(FilaDeDatos fila, string columna)

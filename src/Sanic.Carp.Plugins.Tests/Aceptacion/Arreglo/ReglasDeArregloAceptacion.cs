@@ -37,6 +37,16 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioArreglo
 
         public List<string> LlamadasDeVigentes { get; } = new List<string>();
 
+        /// <summary>Lo que devuelve <c>TarjetasEnOtrosVigentes</c> (por defecto nada) y cuántas veces se consultó.</summary>
+        public string[] TarjetasEnVigentes { get; set; } = new string[0];
+        public int LlamadasDeTarjetas { get; private set; }
+
+        public IReadOnlyList<string> TarjetasEnOtrosVigentes(Guid arregloId)
+        {
+            LlamadasDeTarjetas++;
+            return TarjetasEnVigentes;
+        }
+
         public IReadOnlyList<int?> VigentesDelCredito(string numeroProducto, Guid excluirId)
         {
             LlamadasDeVigentes.Add(numeroProducto);

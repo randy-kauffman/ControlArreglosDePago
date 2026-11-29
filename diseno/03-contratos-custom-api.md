@@ -295,6 +295,7 @@ La tabla "opción ⇒ clave" vive en `Formato/ClavesDelGenerador`, y ahí tambi�
 | `CARP-GEN-010` | El mapeo de la versión es inválido: {detalle}. | no |
 | `CARP-GEN-011` | Los datos del arreglo no sirven para esta plantilla: {detalle}. | no |
 | `CARP-GEN-012` | No tiene permiso para ver los datos sensibles del cliente que lleva el formato. Pida a su administrador que lo agreguen al perfil de datos sensibles del área. | no |
+| `CARP-GEN-013` | El arreglo de tarjeta no tiene tarjetas. Agregue al menos una antes de generar el formato. | no |
 | `CARP-GEN-900` | No se pudo generar el formato. No se guardó ningún cambio. Intente de nuevo. | sí |
 
 `{detalle}` lista los errores del generador (hoja, celda y campo); no incluye valores de datos del cliente. Los errores de forma de la llamada (parámetro de tipo equivocado) los devuelve la capa OData antes del plugin con texto técnico (spike 1b §6): el web resource no lo muestra tal cual.

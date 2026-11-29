@@ -84,7 +84,8 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioApi
         public static EscenarioDeGenerarFormato Armar(
             EstadoDeArreglo estado = EstadoDeArreglo.Borrador, bool congelado = false, int plazo = 6, int? cuotas = null, int capacidad = 60,
             EstadoDeVersionDePlantilla estadoDeLaVersion = EstadoDeVersionDePlantilla.Vigente, bool conArchivo = true, bool conHuella = true, bool conVersion = true,
-            bool real = false, bool conSteps = false, Action<ConstructorDeFila> ajustarArreglo = null, Action<ConstructorDeFila> ajustarCliente = null)
+            bool real = false, bool conSteps = false, Action<ConstructorDeFila> ajustarArreglo = null, Action<ConstructorDeFila> ajustarCliente = null,
+            Action<ConstructorDeFila> ajustarVersion = null)
         {
             var s = new EscenarioDeGenerarFormato();
             s.E = new EscenarioDeSteps();
@@ -100,6 +101,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioApi
             if (estadoDeLaVersion != EstadoDeVersionDePlantilla.Borrador)
                 version.Con("sanic_aprobadoporid", new EntityReference(TablaUsuario, s.E.OtroOficial));
             if (conArchivo) version.Con("sanic_archivo", Guid.NewGuid());
+            if (ajustarVersion != null) ajustarVersion(version);
             s.VersionId = s.E.Sembrar(version);
             if (conArchivo) s.E.Almacen.SembrarArchivo(TablaVersion, s.VersionId, "sanic_archivo", "plantilla.xlsx", s.Archivo);
             ApoyoDeVersion.SembrarMapeo(s.E, s.VersionId, real ? MapeoDelSpike(capacidad) : ApoyoDeVersion.MapeoV07(capacidad));
@@ -157,7 +159,7 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioApi
             var sistema = E.ComoSistema;
             return new GenerarFormatoLogica(new ArreglosDataverse(llamador), new ArreglosDataverse(sistema), new CuotasDataverse(llamador), new ClientesDataverse(llamador, sistema),
                 new UsuariosDataverse(llamador), new ConsecutivosDataverse(sistema), new VersionesDataverse(sistema), new LecturasDeVersionDataverse(sistema),
-                new AccesosDeFilaDataverse(llamador), Generador, new ConfiguracionDelArea(sistema), Reloj, Trazas.Add);
+                new AccesosDeFilaDataverse(llamador), Generador, new ConfiguracionDelArea(sistema), Reloj, Trazas.Add, tarjetas: new TarjetasDataverse(llamador));
         }
 
         public PedidoDeGenerarFormato Pedido(Guid? versionPrevia = null)

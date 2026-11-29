@@ -38,6 +38,31 @@ namespace Sanic.Carp.Plugins.Datos
         {
             return new ArreglosDataverse(_s).ProductosDelNumero(numeroProducto, excluirId);
         }
+
+        public IReadOnlyList<string> TarjetasEnOtrosVigentes(Guid arregloId)
+        {
+            var tarjetas = new TarjetasDataverse(_s);
+            var arreglos = new ArreglosDataverse(_s);
+            var vigente = Estados.De(EstadoDeArreglo.Vigente);
+            var choques = new List<string>();
+            foreach (var propia in tarjetas.Listar(arregloId, new[] { "sanic_numerotarjeta" }))
+            {
+                object valor;
+                var numero = propia.Valores.TryGetValue("sanic_numerotarjeta", out valor) ? valor as string : null;
+                if (string.IsNullOrEmpty(numero)) continue;
+                foreach (var otroId in tarjetas.ArreglosConElNumero(numero, arregloId))
+                {
+                    var otro = arreglos.Leer(otroId, new[] { "sanic_nombre", "statecode", "statuscode" });
+                    if (otro == null) continue;
+                    var estado = otro.Valores.TryGetValue("statecode", out valor) ? valor as ValorDeOpcion : null;
+                    var motivo = otro.Valores.TryGetValue("statuscode", out valor) ? valor as ValorDeOpcion : null;
+                    if (estado == null || motivo == null || estado.Valor != vigente.StateCode || motivo.Valor != vigente.StatusCode) continue;
+                    var nombre = otro.Valores.TryGetValue("sanic_nombre", out valor) ? valor as string : null;
+                    choques.Add("tarjeta " + numero + " en " + nombre);
+                }
+            }
+            return choques;
+        }
     }
 
     /// <summary>

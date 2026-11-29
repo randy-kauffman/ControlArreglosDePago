@@ -265,6 +265,29 @@ namespace Sanic.Carp.Plugins.Tests.Aceptacion.DominioArreglo
             AssertRechazo(Act(target, PreviaTc()), CodigosDeError.ARR_019);
         }
 
+        [Fact]
+        public void PA12_TC_22_FormalizarUnTcConUnaTarjetaEnOtroVigente_CARP_ARR_030()
+        {
+            var consecutivos = new ConsecutivosFalsos { TarjetasEnVigentes = new[] { "tarjeta HUMO1 en ARR-000201" } };
+            var target = D("statecode", Op(Estados.De(EstadoDeArreglo.Vigente).StateCode), "statuscode", Op(Estados.De(EstadoDeArreglo.Vigente).StatusCode));
+
+            AssertRechazo(Act(target, PreviaTc(congelado: true), consecutivos), CodigosDeError.ARR_030, "tarjeta HUMO1 en ARR-000201");
+        }
+
+        [Fact]
+        public void PA12_TC_23_ReabrirUnTcTerminadoConUnaTarjetaEnOtroVigente_CARP_ARR_031()
+        {
+            var consecutivos = new ConsecutivosFalsos { TarjetasEnVigentes = new[] { "tarjeta HUMO1 en ARR-000201" } };
+            var previa = PreviaTc(congelado: true, "statecode", Op(Estados.De(EstadoDeArreglo.Terminado).StateCode), "statuscode", Op(Estados.De(EstadoDeArreglo.Terminado).StatusCode),
+                "sanic_fechatermino", new DateTime(2026, 11, 28, 10, 0, 0, DateTimeKind.Utc));
+            var target = D("statecode", Op(Estados.De(EstadoDeArreglo.Vigente).StateCode), "statuscode", Op(Estados.De(EstadoDeArreglo.Vigente).StatusCode),
+                "sanic_motivoreapertura", "corregir un pago");
+            var pedido = new PedidoDeActualizacion(IdDelArreglo, target, previa, new IdentidadContadora(Actor), Ahora, new LecturasFalsas(48));
+
+            AssertRechazo(ReglasDeArreglo.EvaluarActualizacion(pedido, consecutivos, new JefaturaFalsa(true)), CodigosDeError.ARR_031, "tarjeta HUMO1 en ARR-000201");
+            Assert.Empty(consecutivos.LlamadasDeVigentes);   // un TC no tiene número de crédito
+        }
+
         // ---------------------------------------------------------------- calendario (D-46)
 
         [Fact]

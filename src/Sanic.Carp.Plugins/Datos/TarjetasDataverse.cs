@@ -4,13 +4,14 @@ using System.Linq;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Query;
 using Sanic.Carp.Plugins.Dominio;
+using Sanic.Carp.Plugins.Dominio.Puertos;
 using Sanic.Carp.Plugins.Dominio.Tarjeta;
 using Sanic.Carp.Plugins.Infraestructura;
 
 namespace Sanic.Carp.Plugins.Datos
 {
     /// <summary>Acceso a <c>sanic_carp_tbl_tarjetaarreglo</c> (diseno/09 4.1). Las lecturas y escrituras de los steps de tarjeta van con SYSTEM.</summary>
-    internal sealed class TarjetasDataverse
+    internal sealed class TarjetasDataverse : ITarjetas
     {
         private const string Tabla = TablasDelArea.TarjetaDelArreglo;
         private readonly IOrganizationService _servicio;

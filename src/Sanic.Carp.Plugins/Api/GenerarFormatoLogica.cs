@@ -75,7 +75,8 @@ namespace Sanic.Carp.Plugins.Api
         private const string ColEstadoDeVersion = "sanic_estado";
 
         // De solo lectura: sin estado estático mutable (guardia PA6_GRD_02).
-        private static readonly IReadOnlyList<string> ColumnasDeLaVersion = new ReadOnlyCollection<string>(new[] { ColEstadoDeVersion, ColHuella, ColCapacidad });
+        private static readonly IReadOnlyList<string> ColumnasDeLaVersion = new ReadOnlyCollection<string>(new[] { ColEstadoDeVersion, ColHuella, ColCapacidad, ColPrefijo });
+        private const string ColPrefijo = "sanic_prefijoarchivo";
         private static readonly IReadOnlyList<string> SoloLaCedulaDelCliente = new ReadOnlyCollection<string>(new[] { ColCedulaDelCliente });
 
         private readonly IArreglos _arreglosComoLlamador;
@@ -92,6 +93,7 @@ namespace Sanic.Carp.Plugins.Api
         private readonly IConfiguracionDelArea _configuracion;
         private readonly IReloj _reloj;
         private readonly Action<string> _trazar;
+        private readonly ITarjetas _tarjetas;
 
         /// <summary>
         /// Cualquier argumento nulo ⇒ <see cref="ArgumentNullException"/> (<paramref name="trazar"/> y <paramref name="clientesComoSistema"/> pueden ser <c>null</c>). No consulta nada al construirse.
@@ -101,8 +103,9 @@ namespace Sanic.Carp.Plugins.Api
         /// </summary>
         public GenerarFormatoLogica(IArreglos arreglosComoLlamador, IArreglos arreglosComoSistema, ICuotas cuotas, IClientes clientes, IUsuarios usuarios, IConsecutivos consecutivos,
             IVersiones versiones, ILecturasDeVersion lecturasDeVersion, IAccesosDeFila accesos, IGeneradorDeFormato generador, IConfiguracionDelArea configuracion, IReloj reloj,
-            Action<string> trazar, IClientes clientesComoSistema = null)
+            Action<string> trazar, IClientes clientesComoSistema = null, ITarjetas tarjetas = null)
         {
+            _tarjetas = tarjetas;
             if (arreglosComoLlamador == null) throw new ArgumentNullException(nameof(arreglosComoLlamador));
             if (arreglosComoSistema == null) throw new ArgumentNullException(nameof(arreglosComoSistema));
             if (cuotas == null) throw new ArgumentNullException(nameof(cuotas));
@@ -148,6 +151,16 @@ namespace Sanic.Carp.Plugins.Api
             // Paso 3: el mismo rechazo para "no existe" y "sin acceso" (no se revela la existencia).
             var arreglo = _arreglosComoLlamador.Leer(arregloId, ArmadorDeDatosDelFormato.ColumnasDelArreglo);
             if (arreglo == null) throw CodigosDeError.GEN_002.Crear();
+
+            // Paso 3b (diseno/09 5.3): un arreglo de tarjeta imprime sus tarjetas; sin ninguna no hay formato.
+            var esTarjeta = ReglasDeArreglo.EsTarjeta(Valor(arreglo, "sanic_producto"));
+            IReadOnlyList<FilaDeDatos> filasDeTarjetas = new FilaDeDatos[0];
+            if (esTarjeta)
+            {
+                if (_tarjetas == null) throw new InvalidOperationException("La lógica de generar formato no recibió el acceso a las tarjetas.");
+                filasDeTarjetas = _tarjetas.Listar(arregloId, ArmadorDeDatosDelFormato.ColumnasDeLaTarjeta);
+                if (filasDeTarjetas.Count == 0) throw CodigosDeError.GEN_013.Crear();
+            }
 
             // Paso 4: el calendario completo, numerado 1..plazo.
             var plazo = Entero(arreglo, ColPlazo) ?? 0;
@@ -205,7 +218,11 @@ namespace Sanic.Carp.Plugins.Api
             var esBorrador = estado == EstadoDeArreglo.Borrador;
             int? numeroProvisional = null;
             int? numeroImpreso;
-            if (esBorrador)
+            if (esTarjeta)
+            {
+                numeroImpreso = null;   // D-54: un arreglo de tarjeta no tiene número de arreglo ni provisional
+            }
+            else if (esBorrador)
             {
                 numeroProvisional = Entero(arreglo, ColProvisional);
                 if (!numeroProvisional.HasValue) numeroProvisional = SiguienteDelCredito(arreglo);
@@ -215,7 +232,7 @@ namespace Sanic.Carp.Plugins.Api
             {
                 numeroImpreso = Entero(arreglo, ColNumeroArreglo);
             }
-            var datos = ArmadorDeDatosDelFormato.Armar(arreglo, filasDeCuotas, datosDelCliente, oficial, numeroImpreso);
+            var datos = ArmadorDeDatosDelFormato.Armar(arreglo, filasDeCuotas, datosDelCliente, oficial, numeroImpreso, filasDeTarjetas);
             var huella = vistaPrevia ? _generador.CalcularHuella(archivo) : (Valor(version, ColHuella) as string ?? string.Empty);
 
             // Paso 10: único catch de la clase. Es seguro porque todavía no hubo ninguna escritura (0.5).
@@ -264,7 +281,7 @@ namespace Sanic.Carp.Plugins.Api
                         { "sanic_instantaneacelular", datosDelCliente.Celular }
                     };
                     // El provisional solo se guarda al congelar un Borrador (decisión 4(e)); el de un Vigente reabierto no se toca (PA6_GEN_12).
-                    if (esBorrador) cambios[ColProvisional] = numeroProvisional.Value;
+                    if (esBorrador && numeroProvisional.HasValue) cambios[ColProvisional] = numeroProvisional.Value;
                     _arreglosComoSistema.Actualizar(arregloId, cambios);
                     congeladoAlTerminar = true;
                 }
@@ -277,7 +294,14 @@ namespace Sanic.Carp.Plugins.Api
             if (nombre == null) throw new InvalidOperationException("El arreglo no trae la columna '" + ColNombre + "'.");
             var advertencias = generado.Advertencias == null ? string.Empty : string.Join("\n", generado.Advertencias);
             return new ResultadoDeGenerarFormato(
-                Convert.ToBase64String(generado.Archivo), "F-NIC-0000052-" + nombre + ".xlsx", esBorrador ? numeroProvisional.Value : 0, congeladoAlTerminar, advertencias);
+                Convert.ToBase64String(generado.Archivo), NombreDelArchivo(Valor(version, ColPrefijo) as string, nombre), numeroProvisional ?? 0, congeladoAlTerminar, advertencias);
+        }
+
+        /// <summary>D-55: <c>&lt;prefijo&gt;-&lt;primaria del arreglo&gt;.xlsx</c>, o <c>&lt;primaria&gt;.xlsx</c> si la versión no tiene prefijo.</summary>
+        internal static string NombreDelArchivo(string prefijo, string nombreDelArreglo)
+        {
+            var limpio = prefijo == null ? string.Empty : prefijo.Trim();
+            return (limpio.Length == 0 ? string.Empty : limpio + "-") + nombreDelArreglo + ".xlsx";
         }
 
         // ---- piezas ----

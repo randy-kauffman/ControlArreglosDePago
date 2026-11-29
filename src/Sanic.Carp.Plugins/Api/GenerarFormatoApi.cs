@@ -62,7 +62,8 @@ namespace Sanic.Carp.Plugins.Api
             var logica = new GenerarFormatoLogica(
                 new ArreglosDataverse(llamador), new ArreglosDataverse(sistema), new CuotasDataverse(llamador), new ClientesDataverse(llamador, sistema), new UsuariosDataverse(llamador),
                 new ConsecutivosDataverse(sistema), new VersionesDataverse(sistema), new LecturasDeVersionDataverse(sistema), new AccesosDeFilaDataverse(llamador),
-                new GeneradorOpenXml(contexto.Trazar), contexto.Configuracion, contexto.Reloj, contexto.Trazar, new ClientesDataverse(sistema, sistema));
+                new GeneradorOpenXml(contexto.Trazar), contexto.Configuracion, contexto.Reloj, contexto.Trazar, new ClientesDataverse(sistema, sistema),
+                new TarjetasDataverse(llamador));
 
             var resultado = logica.Ejecutar(pedido);
 

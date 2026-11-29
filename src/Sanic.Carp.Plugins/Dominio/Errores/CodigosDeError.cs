@@ -23,6 +23,7 @@ namespace Sanic.Carp.Plugins.Dominio.Errores
         public static readonly DefinicionDeError GEN_010 = new DefinicionDeError("CARP-GEN-010", "El mapeo de la versión es inválido: {detalle}.");
         public static readonly DefinicionDeError GEN_011 = new DefinicionDeError("CARP-GEN-011", "Los datos del arreglo no sirven para esta plantilla: {detalle}.");
         public static readonly DefinicionDeError GEN_012 = new DefinicionDeError("CARP-GEN-012", "No tiene permiso para ver los datos sensibles del cliente que lleva el formato. Pida a su administrador que lo agreguen al perfil de datos sensibles del área.");
+        public static readonly DefinicionDeError GEN_013 = new DefinicionDeError("CARP-GEN-013", "El arreglo de tarjeta no tiene tarjetas. Agregue al menos una antes de generar el formato.");
         public static readonly DefinicionDeError GEN_900 = new DefinicionDeError("CARP-GEN-900", "No se pudo generar el formato. No se guardó ningún cambio. Intente de nuevo.");
         public static readonly DefinicionDeError REC_001 = new DefinicionDeError("CARP-REC-001", "El máximo de correos no puede ser negativo.");
         public static readonly DefinicionDeError REC_002 = new DefinicionDeError("CARP-REC-002", "Los minutos mínimos no pueden ser negativos.");
@@ -165,6 +166,7 @@ namespace Sanic.Carp.Plugins.Dominio.Errores
             GEN_010,
             GEN_011,
             GEN_012,
+            GEN_013,
             GEN_900,
             REC_001,
             REC_002,
