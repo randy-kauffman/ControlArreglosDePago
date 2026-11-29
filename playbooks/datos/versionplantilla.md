@@ -33,6 +33,7 @@ De dónde sale cada dato: `diseno/01-convenciones.md` §0. La fila figura en `di
   "tipo": "datos",
   "tabla": "sanic_carp_tbl_versionplantilla",
   "clave": [
+    "sanic_producto",
     "sanic_nombre"
   ],
   "filas": [
@@ -51,6 +52,32 @@ De dónde sale cada dato: `diseno/01-convenciones.md` §0. La fila figura en `di
       "sanic_archivo": {
         "archivo": "../../spikes/plantilla/F-NIC-0000052_v07_borrador.xlsx",
         "nombre": "F-NIC-0000052_v07.xlsx"
+      },
+      "sanic_producto": {
+        "choice": "sanic_carp_ch_productocrediticio",
+        "etiqueta": "Prestamo"
+      },
+      "sanic_prefijoarchivo": "F-NIC-0000052"
+    },
+    {
+      "sanic_nombre": "v01",
+      "sanic_producto": {
+        "choice": "sanic_carp_ch_productocrediticio",
+        "etiqueta": "Tarjeta"
+      },
+      "sanic_capacidad": 48,
+      "ownerid": {
+        "lookup": {
+          "tabla": "team",
+          "clave": {
+            "name": "Arreglos de Pago",
+            "isdefault": true
+          }
+        }
+      },
+      "sanic_archivo": {
+        "archivo": "../../material/ARP-TC_v01_entorno.xlsx",
+        "nombre": "ARP-TC_v01.xlsx"
       }
     }
   ]
