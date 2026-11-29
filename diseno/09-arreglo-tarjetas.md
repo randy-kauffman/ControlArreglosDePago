@@ -178,6 +178,15 @@ Los demás campos del formato TC usan las claves que ya existen: `fechaFormaliza
 - **Choices.** Las 11 opciones nuevas de `campomapeable` (159460028 a 159460038) y la opción 159460004 de `tipomapeo` están en sus playbooks y en `Choices.g.cs`. Se crean en Dev en el lote 2.
 - **Pendiente para el lote 3.** Las reglas de 5.4 que dependen del producto de la versión, porque `Validar` todavía no lo recibe: el bloque de tarjetas solo en una versión de Tarjeta, y una versión de Tarjeta no mapea `numeroArreglo` ni `montoAbonado`.
 
+**Hecho en el lote 2 (2026-11-28, Dev).**
+
+- **Opciones nuevas.** `campomapeable` y `tipomapeo` se completaron con `choice_global.py --agregar-opciones`. En el ensayo, `InsertOptionValue` dejó la opción nueva **primera** en la lista; la herramienta ahora reordena siempre con `OrderOption`.
+- **Tabla y relación.** Se crearon la tabla `sanic_carp_tbl_tarjetaarreglo` (inventario 3.9) y la relación parental `sanic_carp_arreglo_tarjetaarreglo` (4.20).
+- **Columnas agregadas.** Al arreglo se le agregaron las 5 columnas de 4.2 y a la versión de plantilla `sanic_producto` y `sanic_prefijoarchivo`, las dos con `--agregar-columnas`.
+- **Rango del saldo dolarizado.** `sanic_saldodolarizado` usa 0 a 999999999.99, el mismo rango que los demás montos. El plugin rechaza lo que no entra.
+- **K-03.** Ahora es `sanic_carp_key_versionplantilla_producto_nombre` (producto, número). La clave anterior se borró con autorización del usuario. Las versiones que ya existían quedan con el producto vacío y fuera de la unicidad hasta que se migren (§8).
+- **Requeridas sin cambio.** Ninguna columna existente cambió de requerida. Las que un arreglo TC deja vacías o calcula el sistema las valida el plugin según el producto (`CARP-ARR-006`, lote 3). En el formulario, un requerido deshabilitado o fuera del formulario no bloquea el guardado (lote 4).
+
 ## 7. App, seguridad y vistas
 
 - **Formulario del arreglo**: con producto Tarjeta se muestran una subgrilla **Tarjetas**, tipo de cambio, congela cargos, día de pago y los totales. Se ocultan o bloquean número, saldo inicial, monto abonado y plazo. Con Préstamo, como hoy.

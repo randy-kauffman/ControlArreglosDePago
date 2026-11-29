@@ -1,5 +1,7 @@
 # Playbook: clave alternativa · sanic_carp_key_versionplantilla_nombre
 
+> **RETIRADA el 2026-11-28 (versión 1.2.0).** Reemplazada por `sanic_carp_key_versionplantilla_producto_nombre.md` (producto y número de versión, `diseno/09-arreglo-tarjetas.md` §4.4). Se borró de Dev con autorización del usuario. Este playbook queda como histórico: no se vuelve a correr.
+
 ## 1. Identidad
 
 ```json
