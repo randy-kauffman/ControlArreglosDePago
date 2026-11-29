@@ -36,7 +36,7 @@ Advertencias: un paquete no lleva etiquetas por idioma, así que `idiomas` solo 
   "nombre": "sanic_carp_pkg_plugins",
   "uniquename": "sanic_carp_pkg_plugins",
   "version": "1.0.0",
-  "version_ensamblado": "1.0.4.0",
+  "version_ensamblado": "1.0.5.0",
   "nupkg": "src/Sanic.Carp.Plugins.Paquete/bin/Release/sanic_carp_pkg_plugins.1.0.0.nupkg",
   "tipos": [
     "Sanic.Carp.Plugins.Api.GenerarFormatoApi",
@@ -64,13 +64,15 @@ Advertencias: un paquete no lleva etiquetas por idioma, así que `idiomas` solo 
     "Sanic.Carp.Plugins.Steps.RegistrarCorreoEntranteStep",
     "Sanic.Carp.Plugins.Steps.RemitenteDelAreaStep",
     "Sanic.Carp.Plugins.Steps.RespuestaEnviadaStep",
+    "Sanic.Carp.Plugins.Steps.TarjetaArregloStep",
+    "Sanic.Carp.Plugins.Steps.TarjetaRecalculoStep",
     "Sanic.Carp.Plugins.Steps.VersionPlantillaActualizarStep",
     "Sanic.Carp.Plugins.Steps.VersionPlantillaCrearStep"
   ]
 }
 ```
 
-Un paquete de plugins con el ensamblado `Sanic.Carp.Plugins` (.NET Framework 4.6.2, sin firmar) y su dependencia `DocumentFormat.OpenXml` 2.20.0 como ensamblado dependiente (no firmar el ensamblado propio es a propósito: obligaría a firmar sus dependencias, `diseno/01-convenciones.md` §5). Los 27 tipos (~~26~~: se suma `DocumentoFirmadoStep`, 2026-11-03) son las clases `IPlugin` concretas del código: las **5 Custom API** (`diseno/03` §1, «Registro» de cada una; clases de `src/Sanic.Carp.Plugins/Api/`) y las **22 clases de step** de `diseno/03` §5 (clases de `src/Sanic.Carp.Plugins/Steps/`). `BaseDeApi` y `BaseDeStep` son abstractas y no se registran. Namespace raíz `Sanic.Carp.Plugins`: **inmutable tras el primer registro**.
+Un paquete de plugins con el ensamblado `Sanic.Carp.Plugins` (.NET Framework 4.6.2, sin firmar) y su dependencia `DocumentFormat.OpenXml` 2.20.0 como ensamblado dependiente (no firmar el ensamblado propio es a propósito: obligaría a firmar sus dependencias, `diseno/01-convenciones.md` §5). Los 29 tipos (~~26~~: se suma `DocumentoFirmadoStep`, 2026-11-03; ~~27~~: se suman `TarjetaArregloStep` y `TarjetaRecalculoStep`, 1.2.0) son las clases `IPlugin` concretas del código: las **5 Custom API** (`diseno/03` §1, «Registro» de cada una; clases de `src/Sanic.Carp.Plugins/Api/`) y las **24 clases de step** de `diseno/03` §5 (clases de `src/Sanic.Carp.Plugins/Steps/`). `BaseDeApi` y `BaseDeStep` son abstractas y no se registran. Namespace raíz `Sanic.Carp.Plugins`: **inmutable tras el primer registro**.
 
 Decisiones que este playbook toma y el diseño no traía:
 
@@ -78,13 +80,14 @@ Decisiones que este playbook toma y el diseño no traía:
 |---|---|---|
 | `nombre` igual a `uniquename` | `sanic_carp_pkg_plugins` | La convención dice «no aplica» para el nombre visible y solo da el unique name. Los paquetes de los spikes 2026-003 se registraron con `name` = `uniquename`, y un `name` en texto libre fue rechazado con 400 |
 | `version` del paquete | `1.0.0` | **Hueco de diseño.** `diseno/03` §4.1 no la fija; el `.csproj` solo declara `AssemblyVersion` 1.0.0.0, que no es la versión de paquete. `1.0.0` es la que usaron todos los spikes del proyecto. **Irreversible**: el dueño la confirma antes de construir |
-| `version_ensamblado` | `1.0.4.0` (era `1.0.3.0` hasta la prueba de humo del 2026-11-04, `1.0.2.0` hasta el 2026-11-04 mediodía, `1.0.1.0` antes y `1.0.0.0` hasta el 2026-10-20) | El `AssemblyVersion` del ensamblado `Sanic.Carp.Plugins` (`<AssemblyVersion>` de los dos `.csproj`), que la plataforma guarda en `pluginassemblies.version`. **No es la `version` del paquete.** La herramienta compara contra él lo que lee del entorno y, con `--actualizar-contenido`, exige que `modifiedon` haya avanzado: **hay que subir el tercer número en cada despliegue** y actualizar este valor a la par (`alm.md`) |
+| `version_ensamblado` | `1.0.5.0` (era `1.0.4.0` hasta 1.2.0, el 2026-11-28; `1.0.3.0` hasta la prueba de humo del 2026-11-04, `1.0.2.0` hasta el 2026-11-04 mediodía, `1.0.1.0` antes y `1.0.0.0` hasta el 2026-10-20) | El `AssemblyVersion` del ensamblado `Sanic.Carp.Plugins` (`<AssemblyVersion>` de los dos `.csproj`), que la plataforma guarda en `pluginassemblies.version`. **No es la `version` del paquete.** La herramienta compara contra él lo que lee del entorno y, con `--actualizar-contenido`, exige que `modifiedon` haya avanzado: **hay que subir el tercer número en cada despliegue** y actualizar este valor a la par (`alm.md`) |
 | Ruta del `.nupkg` | `src/Sanic.Carp.Plugins.Paquete/bin/Release/sanic_carp_pkg_plugins.1.0.0.nupkg` | **Ruta cerrada (2026-10-20).** El `.csproj` de producción no declara `PackageId` ni empaquetado de plugins; lo hace el proyecto aparte `src/Sanic.Carp.Plugins.Paquete/` (`PackageId` `sanic_carp_pkg_plugins`, `Version` `1.0.0`) y la ruta quedó confirmada con una corrida real. La `version` del paquete sigue siendo del dueño (irreversible) |
-| Lista `tipos` | Las 27 clases (~~26~~: se suma `DocumentoFirmadoStep`, 2026-11-03) | Salen del código (clases `sealed` que heredan de `BaseDeApi` o `BaseDeStep`), no de memoria. `diseno/03` §5 cuenta 22 clases de step y 5 API |
+| Lista `tipos` | Las 29 clases (~~26~~: se suma `DocumentoFirmadoStep`, 2026-11-03; 29 desde 1.2.0) | Salen del código (clases `sealed` que heredan de `BaseDeApi` o `BaseDeStep`), no de memoria. `diseno/03` §5 cuenta 22 clases de step y 5 API |
 
 Declarado en prosa porque la herramienta no lo lee (no son claves del bloque):
 
-- `AssemblyVersion` y `FileVersion` esperados del ensamblado propio: **1.0.4.0** (`src/Sanic.Carp.Plugins/Sanic.Carp.Plugins.csproj` y el `.csproj` de empaquetado). En cada despliegue posterior se sube **solo el tercer número**. La `version` del paquete sigue en `1.0.0`: es inmutable en Dataverse y cambiarla obligaría a borrar el paquete con sus steps.
+- `AssemblyVersion` y `FileVersion` esperados del ensamblado propio: **1.0.5.0** (`src/Sanic.Carp.Plugins/Sanic.Carp.Plugins.csproj` y el `.csproj` de empaquetado). En cada despliegue posterior se sube **solo el tercer número**. La `version` del paquete sigue en `1.0.0`: es inmutable en Dataverse y cambiarla obligaría a borrar el paquete con sus steps.
+- **Despliegue 4 (2026-11-28, 1.0.4.0 → 1.0.5.0, versión 1.2.0 de la solución), en Dev:** arreglos de tarjeta (`diseno/09`): se suman `TarjetaArregloStep` y `TarjetaRecalculoStep` (S-39 a S-45) y cambian las reglas de versión, arreglo, calendario, generación y el generador. Subido con `--actualizar-contenido`; steps con `step.py --completar`.
 - **Despliegue 3 (2026-11-04, 1.0.1.0 → 1.0.3.0, dos subidas el mismo día), hecho en Dev:** se suma `DocumentoFirmadoStep` (S-38), cambian `ReglasDeArreglo` (conversación de origen bloqueada en un Vigente, `CARP-ARR-029`; un solo Vigente por crédito, `CARP-ARR-030`/`-031`; número de crédito único entre productos, `CARP-ARR-032`; D-43), `Columnas`, el catálogo de errores y los mensajes sin código de los steps. Subido con `--actualizar-contenido`; S-38 registrado con `step.py` (los otros 37 ya estaban).
 - **2026-10-20, despliegue 2 (1.0.0.0 → 1.0.1.0):** el generador de formatos aplica formato de fecha a una fecha escrita en una celda cuyo estilo no es de fecha (opción B del usuario, `diseno/03` 4.3 punto 19). Subido con `--actualizar-contenido`.
 - Dependencias que tienen que viajar dentro del `.nupkg`: `DocumentFormat.OpenXml` 2.20.0. **No** viaja `Microsoft.CrmSdk.CoreAssemblies` (el csproj lo marca `PrivateAssets=All`: ya está en el sandbox).
@@ -130,8 +133,8 @@ python3 herramientas/construir/paquete_plugins.py playbooks/paquete-plugins/Sani
 | 1 | `GET pluginpackages?$filter=uniquename eq 'sanic_carp_pkg_plugins'` | un paquete · `name` `sanic_carp_pkg_plugins` · `version` `1.0.0` · `ismanaged = false` |
 | 2 | `GET pluginassemblies` y `GET plugintypes` del paquete | **exactamente** los 27 tipos de la sección 2: uno que falta y uno de más son `error`/`difiere` |
 | 3 | `GET solutioncomponents` de la solución por el `pluginpackageid` | una fila; **se informa el `componenttype`** que puso la plataforma, no se compara con un número |
-| 4 | Contenido del `.nupkg` antes de subir (en el alta y con `--actualizar-contenido`; si falla, no se escribe nada) | el `.nuspec` dice `id` = `uniquename` y `version` = `version`; cada dependencia del nuspec que no es de plataforma (`DocumentFormat.OpenXml` entre ellas) tiene su `.dll` en `lib/net462/`; cada uno de los 26 tipos está definido, con su namespace completo, en un `.dll` de `lib/net462/` |
-| 5 | `GET pluginassemblies?$select=name,version,modifiedon&$filter=_packageid_value eq <id>` (la herramienta lo hace en los tres caminos) | cada ensamblado con `version` = `version_ensamblado` (`1.0.4.0`). Con `--actualizar-contenido` se lee antes y después del `PATCH` y `modifiedon` tiene que haber avanzado: si no, `error` |
+| 4 | Contenido del `.nupkg` antes de subir (en el alta y con `--actualizar-contenido`; si falla, no se escribe nada) | el `.nuspec` dice `id` = `uniquename` y `version` = `version`; cada dependencia del nuspec que no es de plataforma (`DocumentFormat.OpenXml` entre ellas) tiene su `.dll` en `lib/net462/`; cada uno de los 29 tipos está definido, con su namespace completo, en un `.dll` de `lib/net462/` |
+| 5 | `GET pluginassemblies?$select=name,version,modifiedon&$filter=_packageid_value eq <id>` (la herramienta lo hace en los tres caminos) | cada ensamblado con `version` = `version_ensamblado` (`1.0.5.0`). Con `--actualizar-contenido` se lee antes y después del `PATCH` y `modifiedon` tiene que haber avanzado: si no, `error` |
 | 6 | Segunda ejecución sin `--solo-verificar` | estado `ya_existia`, código de salida 0 |
 
 ## 6. Si ya existe

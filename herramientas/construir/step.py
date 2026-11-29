@@ -4,7 +4,7 @@ imágenes, desde un playbook de tipo `steps`. Contrato:
 `power-platform-construir`, `references/dataverse/patrones.md`; Learn,
 "Register a plug-in".
 
-    python3 herramientas/construir/step.py <playbook.md> [--solo-verificar] [--completar]
+    python3 herramientas/construir/step.py <playbook.md> [--solo-verificar] [--completar] [--recrear-preimagen]
 
 A diferencia de las otras herramientas, un playbook trae TODOS los steps de un
 paquete, no uno solo. Es a propósito: los steps de un mismo mensaje y tabla
@@ -26,7 +26,10 @@ sacarlo lo decide una persona: un step del paquete que el playbook no declara, y
 una imagen sobre un step declarado que no es la pre-imagen declarada (una
 post-imagen o una de tipo "ambas"). Una excepción, por datos: la plataforma crea sola, por cada Custom API, un step de
 implementación (stage 30, sobre el mensaje de esa Custom API cuyo plugin es un tipo del paquete); ese no sobra. Escribir sobre un step que ya existe (corregir
-sus campos, agregarle la pre-imagen que falta) solo se hace con `--completar`; un
+sus campos, agregarle la pre-imagen que falta) solo se hace con `--completar`. Una
+pre-imagen cuya ÚNICA diferencia son las columnas se recrea (DELETE de la imagen y
+POST de la nueva) solo con `--recrear-preimagen`: Dev rechaza todo PATCH sobre una
+imagen (medido el 2026-11-28); un
 step recién creado lleva su pre-imagen como parte del alta.
 
 Última línea de la salida: JSON de una línea con `estado`
@@ -504,6 +507,14 @@ def _diferencias_de_imagen(s, imagenes):
     return difs, False
 
 
+def _solo_difieren_las_columnas(s, imagenes):
+    """True si el step declara pre-imagen, hay exactamente una (y ninguna de otro tipo) y lo ÚNICO que difiere son sus columnas."""
+    if s["preimagen"] is None or len(imagenes) != 1 or imagenes[0].get("imagetype") != IMAGEN_PRE:
+        return False
+    difs, _ = _diferencias_de_imagen(s, imagenes)
+    return len(difs) == 1 and difs[0].startswith("las columnas de la pre-imagen")
+
+
 def _en_la_solucion(dv, solution_id, step_id):
     ruta = (
         "solutioncomponents?$select=componenttype,objectid"
@@ -529,7 +540,7 @@ def _cuerpo_corregible(s):
     }
 
 
-def _procesar_step(dv, catalogo, s, solution_id, solucion, escribir, completar, dormir):
+def _procesar_step(dv, catalogo, s, solution_id, solucion, escribir, completar, dormir, recrear=False):
     """Devuelve (accion, difs, id del step). `accion` es 'creado', 'actualizado', 'ya_existia', 'difiere' o 'error'; el
     id es `None` si el step no existe (todavía) en el entorno."""
     plugintype_id = catalogo.tipo_de_plugin(s["plugintype"])
@@ -580,6 +591,20 @@ def _procesar_step(dv, catalogo, s, solution_id, solucion, escribir, completar, 
         hubo_escritura = True
         imagenes = _leer_imagenes(dv, step_id)
 
+    # 1.2.0 (2026-11-28): Dev rechaza con 400 todo PATCH o PUT sobre una sdkmessageprocessingstepimage, aun con el mismo valor. Si lo ÚNICO que difiere de la
+    # pre-imagen son sus columnas, `--recrear-preimagen` (decisión explícita de quien dirige: borra la imagen del registro, no datos) la borra y la crea de nuevo.
+    if escribir and recrear and _solo_difieren_las_columnas(s, imagenes):
+        imagen = [i for i in imagenes if i.get("imagetype") == IMAGEN_PRE][0]
+        imagen_id = exigir_forma(imagen.get("sdkmessageprocessingstepimageid"), str, C_IMAGENES, "sdkmessageprocessingstepimageid", no_vacio=True)
+        est, resp, _ = escribir_metadatos(dv, "DELETE", f"sdkmessageprocessingstepimages({imagen_id})", None, dormir=dormir)
+        if est not in (200, 204):
+            return "error", [f"{s['nombre']}: borrar la pre-imagen vieja devolvió HTTP {est}: {resp}"], step_id
+        hubo_escritura = True
+        est, resp, _ = escribir_metadatos(dv, "POST", "sdkmessageprocessingstepimages", _cuerpo_imagen(s, step_id), dormir=dormir, solucion=solucion)
+        if est not in (200, 201, 204):
+            return "error", [f"{s['nombre']}: se borró la pre-imagen vieja y falló crear la nueva: HTTP {est}: {resp}. Volver a correr con --completar (la agrega)"], step_id
+        imagenes = _leer_imagenes(dv, step_id)
+
     difs = [f"{s['nombre']}: {d}" for d in _diferencias_del_step(s, fila)]
     d_imagen, sigue_faltando = _diferencias_de_imagen(s, imagenes)
     for d in d_imagen:
@@ -602,7 +627,7 @@ def _texto_de_lo_que_sobra(paquete, sobran):
     )
 
 
-def _contra_entorno(dv, datos, identidad, solo_verificar, completar, componente, dormir):
+def _contra_entorno(dv, datos, identidad, solo_verificar, completar, componente, dormir, recrear=False):
     solucion = identidad["solucion"]
     solution_id = comprobar_solucion_e_idioma(dv, identidad)
     catalogo = Catalogo(dv, datos["paquete"])
@@ -610,7 +635,7 @@ def _contra_entorno(dv, datos, identidad, solo_verificar, completar, componente,
 
     creados, actualizados, existian, difs, declarados = [], [], [], [], set()
     for s in datos["steps"]:
-        accion, d, step_id = _procesar_step(dv, catalogo, s, solution_id, solucion, escribir, completar, dormir)
+        accion, d, step_id = _procesar_step(dv, catalogo, s, solution_id, solucion, escribir, completar, dormir, recrear)
         if accion == "error":
             return "error", componente, "; ".join(d)
         if step_id is not None:
@@ -644,7 +669,7 @@ def _contra_entorno(dv, datos, identidad, solo_verificar, completar, componente,
     return estado_de_escritura(bool(creados), bool(actualizados)), componente, resumen
 
 
-def construir(ruta_playbook, solo_verificar, fabrica_cliente, completar=False, dormir=None):
+def construir(ruta_playbook, solo_verificar, fabrica_cliente, completar=False, dormir=None, recrear_preimagen=False):
     """Nunca lanza: siempre devuelve `(estado, componente, detalle)`."""
     if dormir is None:
         import time
@@ -679,7 +704,7 @@ def construir(ruta_playbook, solo_verificar, fabrica_cliente, completar=False, d
 
     rastro = Rastro(dv)
     try:
-        return _contra_entorno(rastro, datos, identidad, solo_verificar, completar, componente, dormir)
+        return _contra_entorno(rastro, datos, identidad, solo_verificar, completar, componente, dormir, recrear_preimagen)
     except Bloqueado as e:
         return "bloqueado", componente, str(e)
     except ErrorEntorno as e:
@@ -692,17 +717,18 @@ def main():
     argv = sys.argv[1:]
     rutas = [a for a in argv if not a.startswith("--")]
     banderas = {a for a in argv if a.startswith("--")}
-    desconocidas = sorted(banderas - {"--solo-verificar", "--completar"})
+    desconocidas = sorted(banderas - {"--solo-verificar", "--completar", "--recrear-preimagen"})
     if len(rutas) != 1 or desconocidas:
         return salida(
             "error", "desconocido",
-            "uso incorrecto: step.py <playbook.md> [--solo-verificar] [--completar]"
+            "uso incorrecto: step.py <playbook.md> [--solo-verificar] [--completar] [--recrear-preimagen]"
             + (f"; banderas desconocidas: {desconocidas}" if desconocidas else ""),
         )
     from dataverse_api import Dataverse
 
     estado, componente, detalle = construir(
-        rutas[0], "--solo-verificar" in banderas, Dataverse, completar="--completar" in banderas
+        rutas[0], "--solo-verificar" in banderas, Dataverse, completar="--completar" in banderas,
+        recrear_preimagen="--recrear-preimagen" in banderas
     )
     return salida(estado, componente, detalle)
 

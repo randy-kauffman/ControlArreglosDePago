@@ -1,6 +1,6 @@
 # Playbook: steps · sanic_carp_pkg_plugins (38 registros, 22 clases)
 
-> **Tipo con 0 ciclos** (`power-platform-especificar`, `references/step.md`). Un solo playbook con **todos** los steps del paquete: los de un mismo mensaje, tabla y etapa compiten por el orden de ejecución y solo se entienden mirándolos juntos. La entrada `n` del bloque de la sección 2 es la fila `S-n` de `diseno/03-contratos-custom-api.md` §5 (S-01 es la primera; S-38, la última). **S-18 (`ConversacionAsignacionStep`) fue el piloto** del tipo: se escribió primero como un playbook de un solo step (`playbooks/step/ConversacionAsignacionStep.md`) y quedó integrado acá como una entrada más; el piloto se borró.
+> **Tipo con 0 ciclos** (`power-platform-especificar`, `references/step.md`). Un solo playbook con **todos** los steps del paquete: los de un mismo mensaje, tabla y etapa compiten por el orden de ejecución y solo se entienden mirándolos juntos. La entrada `n` del bloque de la sección 2 es la fila `S-n` de `diseno/03-contratos-custom-api.md` §5 (S-01 es la primera; S-45, la última; S-39 a S-45 son de 1.2.0, `diseno/09-arreglo-tarjetas.md` §5.2). **S-18 (`ConversacionAsignacionStep`) fue el piloto** del tipo: se escribió primero como un playbook de un solo step (`playbooks/step/ConversacionAsignacionStep.md`) y quedó integrado acá como una entrada más; el piloto se borró.
 
 ## 1. Identidad
 
@@ -391,13 +391,18 @@ Advertencias: en Dev hay otro publisher con el mismo prefijo `sanic` («Sanic Co
           "sanic_versionplantillaid",
           "sanic_clienteid",
           "sanic_conversacionid",
-          "sanic_oficialid"
+          "sanic_oficialid",
+          "sanic_tipocambio",
+          "sanic_congelacargos",
+          "sanic_diapago",
+          "sanic_totalcordobas",
+          "sanic_totaldolares"
         ]
       }
     },
     {
       "nombre": "STEP - CARP - arreglo - Update - PostOperation - ArregloCalendarioStep",
-      "descripcion": "Recalcula el calendario de cuotas cuando cambia el plazo, la cuota mensual, la fecha de inicio, el saldo inicial o el monto abonado de un arreglo.",
+      "descripcion": "Recalcula el calendario de cuotas cuando cambia el plazo, la cuota mensual, la fecha de inicio, el saldo inicial, el monto abonado o el día de pago de un arreglo.",
       "plugintype": "Sanic.Carp.Plugins.Steps.ArregloCalendarioStep",
       "mensaje": "Update",
       "tabla": "sanic_carp_tbl_arreglo",
@@ -409,7 +414,8 @@ Advertencias: en Dev hay otro publisher con el mismo prefijo `sanic` («Sanic Co
         "sanic_cuotamensual",
         "sanic_fechainicio",
         "sanic_saldoinicial",
-        "sanic_montoabonado"
+        "sanic_montoabonado",
+        "sanic_diapago"
       ],
       "preimagen": null
     },
@@ -485,7 +491,9 @@ Advertencias: en Dev hay otro publisher con el mismo prefijo `sanic` («Sanic Co
           "sanic_capacidad",
           "sanic_huella",
           "sanic_fechaaprobacion",
-          "sanic_aprobadoporid"
+          "sanic_aprobadoporid",
+          "sanic_producto",
+          "sanic_prefijoarchivo"
         ]
       }
     },
@@ -666,6 +674,123 @@ Advertencias: en Dev hay otro publisher con el mismo prefijo `sanic` («Sanic Co
         "sanic_fechacongelamiento"
       ],
       "preimagen": null
+    },
+    {
+      "nombre": "STEP - CARP - tarjetaarreglo - Create - PreOperation - TarjetaArregloStep",
+      "descripcion": "Valida las tarjetas de un arreglo de tarjeta: solo en un borrador o un vigente reabierto, hasta 10, sin repetir número ni usar el de un préstamo; fija orden, código y saldo dolarizado.",
+      "plugintype": "Sanic.Carp.Plugins.Steps.TarjetaArregloStep",
+      "mensaje": "Create",
+      "tabla": "sanic_carp_tbl_tarjetaarreglo",
+      "etapa": "PreOperation",
+      "modo": "Sincrono",
+      "orden": 10,
+      "filtro": [],
+      "preimagen": null
+    },
+    {
+      "nombre": "STEP - CARP - tarjetaarreglo - Update - PreOperation - TarjetaArregloStep",
+      "descripcion": "Valida las tarjetas de un arreglo de tarjeta: solo en un borrador o un vigente reabierto, hasta 10, sin repetir número ni usar el de un préstamo; fija orden, código y saldo dolarizado.",
+      "plugintype": "Sanic.Carp.Plugins.Steps.TarjetaArregloStep",
+      "mensaje": "Update",
+      "tabla": "sanic_carp_tbl_tarjetaarreglo",
+      "etapa": "PreOperation",
+      "modo": "Sincrono",
+      "orden": 10,
+      "filtro": [],
+      "preimagen": {
+        "alias": "PreImagen",
+        "columnas": [
+          "sanic_arregloid",
+          "sanic_nombre",
+          "sanic_orden",
+          "sanic_numerotarjeta",
+          "sanic_saldocordobas",
+          "sanic_saldodolares",
+          "sanic_saldodolarizado"
+        ]
+      }
+    },
+    {
+      "nombre": "STEP - CARP - tarjetaarreglo - Delete - PreOperation - TarjetaArregloStep",
+      "descripcion": "Valida las tarjetas de un arreglo de tarjeta: solo en un borrador o un vigente reabierto, hasta 10, sin repetir número ni usar el de un préstamo; fija orden, código y saldo dolarizado.",
+      "plugintype": "Sanic.Carp.Plugins.Steps.TarjetaArregloStep",
+      "mensaje": "Delete",
+      "tabla": "sanic_carp_tbl_tarjetaarreglo",
+      "etapa": "PreOperation",
+      "modo": "Sincrono",
+      "orden": 10,
+      "filtro": [],
+      "preimagen": {
+        "alias": "PreImagen",
+        "columnas": [
+          "sanic_arregloid",
+          "sanic_nombre",
+          "sanic_orden",
+          "sanic_numerotarjeta",
+          "sanic_saldocordobas",
+          "sanic_saldodolares",
+          "sanic_saldodolarizado"
+        ]
+      }
+    },
+    {
+      "nombre": "STEP - CARP - tarjetaarreglo - Create - PostOperation - TarjetaRecalculoStep",
+      "descripcion": "Recalcula el arreglo de tarjeta desde sus tarjetas: orden, saldo dolarizado, totales, saldo inicial, plazo y fecha del último pago; rechaza un plazo que supera la capacidad.",
+      "plugintype": "Sanic.Carp.Plugins.Steps.TarjetaRecalculoStep",
+      "mensaje": "Create",
+      "tabla": "sanic_carp_tbl_tarjetaarreglo",
+      "etapa": "PostOperation",
+      "modo": "Sincrono",
+      "orden": 10,
+      "filtro": [],
+      "preimagen": null
+    },
+    {
+      "nombre": "STEP - CARP - tarjetaarreglo - Update - PostOperation - TarjetaRecalculoStep",
+      "descripcion": "Recalcula el arreglo de tarjeta desde sus tarjetas: orden, saldo dolarizado, totales, saldo inicial, plazo y fecha del último pago; rechaza un plazo que supera la capacidad.",
+      "plugintype": "Sanic.Carp.Plugins.Steps.TarjetaRecalculoStep",
+      "mensaje": "Update",
+      "tabla": "sanic_carp_tbl_tarjetaarreglo",
+      "etapa": "PostOperation",
+      "modo": "Sincrono",
+      "orden": 10,
+      "filtro": [
+        "sanic_saldocordobas",
+        "sanic_saldodolares"
+      ],
+      "preimagen": null
+    },
+    {
+      "nombre": "STEP - CARP - tarjetaarreglo - Delete - PostOperation - TarjetaRecalculoStep",
+      "descripcion": "Recalcula el arreglo de tarjeta desde sus tarjetas: orden, saldo dolarizado, totales, saldo inicial, plazo y fecha del último pago; rechaza un plazo que supera la capacidad.",
+      "plugintype": "Sanic.Carp.Plugins.Steps.TarjetaRecalculoStep",
+      "mensaje": "Delete",
+      "tabla": "sanic_carp_tbl_tarjetaarreglo",
+      "etapa": "PostOperation",
+      "modo": "Sincrono",
+      "orden": 10,
+      "filtro": [],
+      "preimagen": {
+        "alias": "PreImagen",
+        "columnas": [
+          "sanic_arregloid"
+        ]
+      }
+    },
+    {
+      "nombre": "STEP - CARP - arreglo - Update - PostOperation - TarjetaRecalculoStep",
+      "descripcion": "Recalcula las tarjetas, los totales, el saldo inicial y el plazo de un arreglo de tarjeta cuando cambia el tipo de cambio o la cuota mensual, antes del calendario.",
+      "plugintype": "Sanic.Carp.Plugins.Steps.TarjetaRecalculoStep",
+      "mensaje": "Update",
+      "tabla": "sanic_carp_tbl_arreglo",
+      "etapa": "PostOperation",
+      "modo": "Sincrono",
+      "orden": 5,
+      "filtro": [
+        "sanic_tipocambio",
+        "sanic_cuotamensual"
+      ],
+      "preimagen": null
     }
   ]
 }
@@ -696,7 +821,7 @@ Cada entrada copia una fila de `diseno/03` §5 (clase, mensaje, tabla, etapa, mo
 | Update · `cliente` · PreOperation | 5 (S-08), 10 (S-16) |
 | Update · `conversacion` · PreOperation | 5 (S-09), 10 (S-17), 20 (S-18) |
 | Update · `arreglo` · PreOperation | 5 (S-10), 10 (S-21), 20 (S-38) |
-| Update · `arreglo` · PostOperation | 10 (S-22) |
+| Update · `arreglo` · PostOperation | 5 (S-45), 10 (S-22) |
 | Update · `cuota` · PreOperation | 5 (S-11), 10 (S-23) |
 | Update · `cuota` · PostOperation | 20 (S-24) |
 | Update · `versionplantilla` · PreOperation | 5 (S-12), 10 (S-26), 20 (S-27) |
@@ -740,7 +865,7 @@ Si alguna falla: estado `bloqueado`, no se crea nada.
 
 ## 4. Cómo se construye
 
-Receta: `power-platform-construir`, `references/dataverse/patrones.md`, «Registro de steps desde un playbook». Herramienta del proyecto: `herramientas/construir/step.py`. **Un solo comando registra los 38 steps**, en el orden de la lista, con su pre-imagen donde la lleva.
+Receta: `power-platform-construir`, `references/dataverse/patrones.md`, «Registro de steps desde un playbook». Herramienta del proyecto: `herramientas/construir/step.py`. **Un solo comando registra los 45 steps**, en el orden de la lista, con su pre-imagen donde la lleva.
 
 ```
 python3 herramientas/construir/step.py playbooks/steps/sanic_carp_pkg_plugins.md
@@ -754,14 +879,14 @@ python3 herramientas/construir/step.py playbooks/steps/sanic_carp_pkg_plugins.md
 
 | # | Comprobación | Esperado |
 |---|---|---|
-| 1 | Por cada una de las 38 entradas, `GET sdkmessageprocessingsteps` por tipo de plugin, mensaje y filtro de mensaje de la tabla | **un** step · `name` y `description` de la sección 2 · `stage` (PreOperation = 20, PostOperation = 40) · `mode` (síncrono = 0, asíncrono = 1) · `rank` · `filteringattributes` (sin importar el orden de las columnas; sin filtro, nulo) · habilitado (`statecode = 0`) |
-| 2 | Por cada entrada con `preimagen` (S-16, S-17, S-18, S-21, S-23, S-26, S-29 y S-30), `GET sdkmessageprocessingstepimages` | **una** imagen de tipo pre (`imagetype = 0`) · `entityalias` `PreImagen` · `attributes` con las columnas del bloque (sin importar el orden) · `messagepropertyname = Target`. Para las 29 entradas sin pre-imagen, **ninguna**: una de más es `difiere` y no se borra sola |
+| 1 | Por cada una de las 45 entradas, `GET sdkmessageprocessingsteps` por tipo de plugin, mensaje y filtro de mensaje de la tabla | **un** step · `name` y `description` de la sección 2 · `stage` (PreOperation = 20, PostOperation = 40) · `mode` (síncrono = 0, asíncrono = 1) · `rank` · `filteringattributes` (sin importar el orden de las columnas; sin filtro, nulo) · habilitado (`statecode = 0`) |
+| 2 | Por cada entrada con `preimagen` (S-16, S-17, S-18, S-21, S-23, S-26, S-29, S-30, S-40, S-41 y S-44), `GET sdkmessageprocessingstepimages` | **una** imagen de tipo pre (`imagetype = 0`) · `entityalias` `PreImagen` · `attributes` con las columnas del bloque (sin importar el orden) · `messagepropertyname = Target`. Para las 34 entradas sin pre-imagen, **ninguna**: una de más es `difiere` y no se borra sola |
 | 3 | Pertenencia a la solución | cada step figura en `solutioncomponents` de la solución; se informa el `componenttype` |
 | 4 | Segunda ejecución sin `--solo-verificar` | estado `ya_existia`, código de salida 0 |
 
 Lo que **esta verificación no mira** (ver `references/step.md` §6) y se revisa a mano con `GET sdkmessageprocessingsteps` sobre los tipos del paquete:
 
-- Steps de más: un step registrado sobre las clases del paquete que ninguna entrada declare no se denuncia. Esperado: **38** steps sobre las 22 clases de `Steps.*` (los 5 steps internos de las Custom API, sobre las clases `Api.*`, los crea la plataforma y no cuentan).
+- Steps de más: un step registrado sobre las clases del paquete que ninguna entrada declare no se denuncia. Esperado: **45** steps sobre las 24 clases de `Steps.*` (los 5 steps internos de las Custom API, sobre las clases `Api.*`, los crea la plataforma y no cuentan).
 - Orden único por (mensaje, tabla, etapa) contra el entorno: la herramienta no lo compara. Esperado: la tabla de órdenes de la sección 2, sin repetidos.
 - Que ningún filtro de `email` nombre `activityid`: la herramienta calcula la clave primaria como `<tabla>id` y para `email` esa cuenta daría `emailid`, que no es la clave. El bloque no tiene ese caso, pero la herramienta no lo atraparía.
 
@@ -780,3 +905,16 @@ Eliminar un step (`DELETE sdkmessageprocessingsteps(<id>)`; sus imágenes caen c
 - El código de los steps (inventario 7.x) y sus pruebas.
 - El team de jefatura y la variable de entorno que lo nombra (inventario 13 y 10.2), el buzón del área (10.8) y el flujo de salud (11.2).
 - Un usuario de ejecución distinto del llamador, el borrado automático del trabajo asíncrono, la post-imagen y la configuración segura del step: el formato y la herramienta no los admiten y el diseño no los pide.
+
+## 9. Cambios de 1.2.0 (2026-11-28)
+
+Se suman S-39 a S-45, los steps de tarjetas. S-21 pasa de 43 a 48 columnas de pre-imagen, S-26 de 8 a 10, y S-22 suma `sanic_diapago` a su filtro (`diseno/03` §5).
+
+En Dev se aplicó el 2026-11-28 con `--completar --recrear-preimagen`. Creó los 7 steps nuevos, corrigió con PATCH el filtro y la descripción de S-22, y **recreó** las pre-imágenes de S-21 y S-26: Dev rechaza con 400 todo PATCH o PUT sobre una imagen, aun con el mismo valor. Recrear borra solo la imagen del registro, no datos; lo autorizó el usuario. Resultado: 7 registrados, 3 actualizados y 35 que ya estaban; `--solo-verificar` da `ya_existia` en los 45. En un tenant nuevo no hace falta la bandera: la instalación crea los steps desde cero.
+
+```
+python3 herramientas/construir/paquete_plugins.py playbooks/paquete-plugins/Sanic.Carp.Plugins.md   # sube el ensamblado con las clases nuevas
+python3 herramientas/construir/step.py playbooks/steps/sanic_carp_pkg_plugins.md --completar --recrear-preimagen
+python3 herramientas/construir/step.py playbooks/steps/sanic_carp_pkg_plugins.md --solo-verificar     # ya_existia
+```
+

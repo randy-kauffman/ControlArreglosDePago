@@ -567,6 +567,49 @@ class ContraElEntorno(Base):
                 self.assertEqual(esperado, estado, detalle)
                 self.assertEqual(not solo_verificar, cliente.hubo_escritura())
 
+    def test_con_recrear_preimagen_se_borra_y_se_crea_la_preimagen_cuyas_columnas_difieren(self):
+        # 1.2.0: Dev rechaza todo PATCH sobre una imagen; S-21 y S-26 suman columnas. Solo con la bandera explícita.
+        viejas = ",".join(sorted(STEP_CONVERSACION["preimagen"]["columnas"][:-1]))
+        for recrear, esperado in ((True, "actualizado"), (False, "difiere")):
+            with self.subTest(recrear=recrear):
+                cliente = self.armar(
+                    ClienteSimulado(),
+                    steps_en_entorno={TIPO_CORREO: fila_step(STEP_CORREO), TIPO_CONVERSACION: fila_step(STEP_CONVERSACION)},
+                    imagenes={step_id_de(STEP_CONVERSACION): [fila_imagen(STEP_CONVERSACION, attributes=viejas)]},
+                )
+                llamadas = []
+
+                def borrar(ruta, cuerpo, solucion):
+                    llamadas.append(("DELETE", ruta))
+                    self.imagenes[step_id_de(STEP_CONVERSACION)] = []
+                    return (204, {}, {})
+
+                def crear(ruta, cuerpo, solucion):
+                    llamadas.append(("POST", cuerpo["attributes"]))
+                    self.imagenes[step_id_de(STEP_CONVERSACION)] = [fila_imagen(STEP_CONVERSACION)]
+                    return (204, {}, {})
+
+                cliente.responder("DELETE", lambda r: r.startswith("sdkmessageprocessingstepimages("), borrar)
+                cliente.responder("POST", "sdkmessageprocessingstepimages", crear)
+                estado, _, detalle = st.construir(self.escribir(), False, lambda: cliente, completar=True, recrear_preimagen=recrear)
+                self.assertEqual(esperado, estado, detalle)
+                if recrear:
+                    self.assertEqual([("DELETE", "sdkmessageprocessingstepimages(img-" + step_id_de(STEP_CONVERSACION) + ")"),
+                                      ("POST", ",".join(sorted(STEP_CONVERSACION["preimagen"]["columnas"])))], llamadas)
+                else:
+                    self.assertIn("las columnas de la pre-imagen", detalle)
+                    self.assertEqual([], llamadas)
+
+    def test_recrear_preimagen_no_toca_una_imagen_con_otra_diferencia(self):
+        cliente = self.armar(
+            ClienteSimulado(),
+            steps_en_entorno={TIPO_CORREO: fila_step(STEP_CORREO), TIPO_CONVERSACION: fila_step(STEP_CONVERSACION)},
+            imagenes={step_id_de(STEP_CONVERSACION): [fila_imagen(STEP_CONVERSACION, attributes="x", entityalias="Otra")]},
+        )
+        estado, _, detalle = st.construir(self.escribir(), False, lambda: cliente, completar=True, recrear_preimagen=True)
+        self.assertEqual("difiere", estado, detalle)
+        self.assertFalse(any(l["metodo"] == "DELETE" for l in cliente.llamadas))
+
     def test_un_step_recien_creado_lleva_su_preimagen_aunque_no_pidan_completar(self):
         # El alta de un step con pre-imagen es UNA creación: no hay un step existente que reparar. Ver
         # `test_el_alta_manda_el_eventhandler_por_su_propiedad_polimorfica` y `test_el_cuerpo_completo_del_alta_de_cada_step`.
